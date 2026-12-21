@@ -210,7 +210,7 @@ const HANDS={  // 12/11 リュウ調整版（有利:不利 ≒ 3:1）＋12/21 �
     rng:{dmg:16,spd:860,r:27,cd:.3,dig:.6,n:1},col:'#8a6a4a'},
   choki:{name:'チョキ',speed:262,
     mel:{wind:.08,act:.09,rec:.13,range:41,arc:1.2217304763960306,dmg:10,kb:180,move:0,lunge:360},
-    rng:{dmg:11,spd:800,r:12,cd:.15,reach:560,n:2},col:'#9aa4b2'},
+    rng:{dmg:11,spd:800,r:12,cd:.15,reach:560,n:3},col:'#9aa4b2'},
   pa:{name:'パー',speed:228,
     mel:{wind:.18,act:.12,rec:.26,range:55,arc:1.710422666954443,dmg:13,kb:140,move:.3},
     rng:{dmg:12,spd:380,r:17,cd:1,life:2.8,turn:5},col:'#f1e3b5'}
@@ -220,7 +220,7 @@ const HANDS={  // 12/11 リュウ調整版（有利:不利 ≒ 3:1）＋12/21 �
    チョキ：直線砲 … wind秒ためて（最後のlock秒は向き固定）、狙った方向へ画面の端まで届くビーム。pierce=1なら壁も貫く
    パー：今までと同じ全方位の衝撃波 */
 HANDS.gu.ult={dmg:35,r:90,chase:160,time:1.3,lock:.35,cast:.3,kb:500,n:1};
-HANDS.choki.ult={dmg:32,w:40,wind:.7,lock:.2,kb:600,pierce:1};
+HANDS.choki.ult={dmg:32,w:52,wind:.7,lock:.2,kb:600,pierce:1};
 HANDS.pa.ult={dmg:35,r:330,wind:.9,cast:1.35,kb:700};
 for(const h in HANDS){HANDS[h].mel.fl??=1;if(h!=='choki')HANDS[h].rng.fl??=1}  // fl=1: その技の最中に攻撃を受けたら怯んで中断／0: 怯まず技を続ける（ダメージと吹っ飛びは受ける）。チョキの遠距離は一瞬で撃つので無し
 const TUNE={hp:100,guardMul:.3,guardMove:.4,powMul:1.5,barCap:8,stun:.16,crateHp:45,heal:25};
