@@ -1146,9 +1146,9 @@ window.__game={get items(){return items},get ults(){return ults},set cpu(h){forc
 const NET_VER=1;
 const NET_HOME='https://dragon7070707s.github.io/janken-action/';   // オンライン対戦ができる公開ページ
 const netHere=/github\.io$|^localhost$|^127\./.test(location.hostname)||new URLSearchParams(location.search).has('net');
-/* 公開ページ（GitHub Pages）では開発用テストステージとステージエディタを隠す（手元の版では今までどおり使える） */
+/* 公開ページ（GitHub Pages）では開発用テストステージ・数値調整・ステージエディタを隠す（手元の版では今までどおり使える） */
 const PUBLIC_SITE=/github\.io$/.test(location.hostname)||new URLSearchParams(location.search).has('public');
-if(PUBLIC_SITE){const c=document.createElement('style');c.textContent='#testBtn,#editBtn{display:none!important}';document.head.appendChild(c)}
+if(PUBLIC_SITE){const c=document.createElement('style');c.textContent='#testBtn,#editBtn,#tuneBtn{display:none!important}';document.head.appendChild(c)}
 const net={role:null,link:null,code:'',hand:null,foeHand:null,rin:null,snap:null,ev:[],noFwd:false,lastRx:0,lastTx:0,again:[false,false],saved:null,swapped:false,ok:false};
 const online=()=>!!net.role&&net.ok;
 const isHost=()=>net.role==='host'&&net.ok,isGuest=()=>net.role==='guest'&&net.ok;
