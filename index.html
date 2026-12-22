@@ -112,6 +112,11 @@ body.touch #touchUI{display:block}body.touch.editing #touchUI{display:none}
   body.touch.editing #edBar{flex:1;margin:0;border-radius:0;overflow-y:auto;align-content:start;padding:8px;gap:8px}
   body.touch.editing #edBar .edrow h4{width:100%}
 }
+/* 全画面：画面いっぱいに16:9で表示（ステージ作成・数値調整中は下のパネルが要るので普段の並びのまま） */
+body.full:not(.editing):not(.tuning){overflow:hidden}
+body.full:not(.editing):not(.tuning) .cab{position:fixed;inset:0;z-index:40;max-width:none;padding:0;display:grid;place-items:center;background:#0d0f14}
+body.full:not(.editing):not(.tuning) .screen{width:min(100vw,calc(100vh*16/9));width:min(100vw,calc(100dvh*16/9));margin:0;border-radius:0;box-shadow:none}
+body.touch.noFs .fullB{display:none}
 @media (max-height:520px){
   .ov h2{font-size:26px;margin-bottom:4px}.ov h2.bigLogo{font-size:40px}.ov p{margin:2px 0;font-size:13px}
   .step{margin:5px 0;gap:8px}.step b{font-size:24px}
@@ -121,7 +126,7 @@ body.touch #touchUI{display:block}body.touch.editing #touchUI{display:none}
 </style>
 </head>
 <body>
-<header><h1 aria-label="RPS REVERSE"><span class="logo" aria-hidden="true"><b>RPS</b><em><i>R</i>EVERSE</em></span></h1><span>ベータ版　対CPU</span><button class="ghost" id="muteBtn" style="margin-left:auto" aria-pressed="false">音：オン</button></header>
+<header><h1 aria-label="RPS REVERSE"><span class="logo" aria-hidden="true"><b>RPS</b><em><i>R</i>EVERSE</em></span></h1><span>ベータ版　対CPU</span><button class="ghost" id="muteBtn" style="margin-left:auto" aria-pressed="false">音：オン</button><button class="ghost fullB" aria-pressed="false">全画面にする</button></header>
 <div class="cab"><div class="screen" id="screen">
 <canvas id="cv" width="1280" height="720"></canvas>
 <div id="banner"></div>
@@ -141,7 +146,7 @@ body.touch #touchUI{display:block}body.touch.editing #touchUI{display:none}
   <div class="step"><span>先に</span><button class="ghost" id="winDn" aria-label="勝利数を減らす">－</button><b id="winN">3</b><button class="ghost" id="winUp" aria-label="勝利数を増やす">＋</button><span>本取ったら勝ち</span></div>
   <div class="step" id="stageRow"><span>ステージ</span><select id="stageSel" aria-label="ステージ"></select><button class="ghost" id="editBtn">ステージを作る</button></div>
   <div class="step" id="diffRow"><span>CPUの強さ</span><button class="ghost dif" data-d="0">よわい</button><button class="ghost dif" data-d="1">ふつう</button><button class="ghost dif" data-d="2">つよい</button></div>
-  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button id="startBtn">CPUと対戦する</button><button class="ghost" id="testBtn" hidden>テストステージ（開発用）</button><button class="ghost" id="tuneBtn" hidden>数値調整（開発用）</button></div>
+  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button id="startBtn">CPUと対戦する</button><button class="ghost fullB" aria-pressed="false">全画面にする</button><button class="ghost" id="testBtn" hidden>テストステージ（開発用）</button><button class="ghost" id="tuneBtn" hidden>数値調整（開発用）</button></div>
 </div></div>
 <div class="ov" id="ovPick" style="background:#0d0f14bf"><div>
   <h2 id="pickTitle">手を選んでください</h2>
@@ -182,7 +187,8 @@ body.touch #touchUI{display:block}body.touch.editing #touchUI{display:none}
 <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移動　マウスで狙う</li>
 <li>左クリック：近接攻撃　右クリック：遠距離攻撃</li>
 <li>ホイールクリック（または <kbd>Space</kbd>）：ガード</li>
-<li><kbd>Esc</kbd>：タイトルへ戻る　<kbd>M</kbd>：音のオン・オフ</li></ul></section>
+<li><kbd>F</kbd>：全画面のオン・オフ（テストステージ以外）</li>
+<li><kbd>Esc</kbd>：タイトルへ戻る（全画面のときは、まず全画面をやめる）　<kbd>M</kbd>：音のオン・オフ</li></ul></section>
 <section><h3>手ごとの特徴</h3><ul>
 <li><b>グー</b>：遅いが重い一撃。石は1個だけ（数値調整で変更可）。空のとき右クリックで約1秒掘って全部補充（その間動けない）</li>
 <li><b>チョキ</b>：素早い連撃と短い踏み込み。刃は2本。外れた刃は地面に刺さるので拾いに行く（相手の弾とぶつかった刃も落ちる）</li>
@@ -284,6 +290,9 @@ addEventListener('keydown',e=>{const tg=e.target&&e.target.tagName;if(tg==='INPU
   if(state==='edit')edKey(k,e);if(k===' ')e.preventDefault();
   if(state==='pick'&&['1','2','3'].includes(k))choose(ORDER[+k-1]);
   if(DEV&&!e.repeat)devKey(k);
+  if(k==='f'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&state!=='test'&&state!=='edit')toggleFull();
+  if(playing()&&SCROLL_KEYS.has(k))e.preventDefault();
+  if(k==='escape'&&(isFull()||performance.now()-fullOffT<400)){if(isFull())setFull(false);return}   // 全画面中のEscは全画面をやめるだけ（試合は続く）
   if(k==='escape'&&state!=='title'){if(DEV&&state==='test'&&dev.fromEd)openEditor(true);else toTitle()}if(k==='m')toggleMute();});
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 addEventListener('blur',()=>{keys.clear();mouse.l=mouse.r=mouse.m=false});
@@ -293,6 +302,12 @@ cv.addEventListener('mousedown',e=>{e.preventDefault();if(document.activeElement
   if(e.button===0){mouse.l=true;mouse.lP=true}if(e.button===2){mouse.r=true;mouse.rP=true}if(e.button===1)mouse.m=true});
 addEventListener('mouseup',e=>{if(state==='edit')edUp(e.button);if(e.button===0)mouse.l=false;if(e.button===2)mouse.r=false;if(e.button===1)mouse.m=false});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
+/* 試合中はページをスクロールさせない。ガード（ホイールクリック）のときにホイールが少し回ったり、
+   ゲーム画面の外で押してブラウザの自動スクロールが始まったりするのを防ぐ。画面の外で押してもガードは出る。 */
+const SCROLL_KEYS=new Set(['arrowup','arrowdown','arrowleft','arrowright','pageup','pagedown','home','end']);
+const playing=()=>!['title','edit','sim','end'].includes(state)&&!document.body.classList.contains('tuning');
+addEventListener('wheel',e=>{if(!playing()||e.ctrlKey)return;const o=e.target.closest&&e.target.closest('.ov');if(o&&o.scrollHeight>o.clientHeight)return;e.preventDefault()},{passive:false});
+addEventListener('mousedown',e=>{if(e.button!==1||e.target===cv||!playing())return;e.preventDefault();mouse.m=true});
 let edPid=null;   // エディタ：指でタップ＝置く、なぞる＝並べる（消すときは「消しゴム」）
 cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;e.preventDefault();initAudio();if(state!=='edit'||edPid!==null)return;
   if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();
@@ -373,6 +388,23 @@ function drawTouchAim(){ // ボタンを引っぱっている間、狙ってい�
   cx.save();cx.strokeStyle=g===null?'#e8343a66':'#e8343a';cx.lineWidth=4;cx.setLineDash([12,8]);cx.beginPath();cx.moveTo(P1.x+Math.cos(ang)*30,P1.y+Math.sin(ang)*30);cx.lineTo(P1.x+Math.cos(ang)*L,P1.y+Math.sin(ang)*L);cx.stroke();
   cx.setLineDash([]);cx.fillStyle=cx.strokeStyle;cx.beginPath();cx.arc(P1.x+Math.cos(ang)*L,P1.y+Math.sin(ang)*L,7,0,7);cx.fill();cx.restore();
 }
+/* ---------- 全画面 ----------
+   ブラウザの全画面機能を使う。使えない所（埋め込み表示など）では、ページの中でゲーム画面だけを目一杯に広げる。 */
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const fsReq=document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen;
+let fullOffT=-1e9;
+const isFull=()=>document.body.classList.contains('full');
+function markFull(on){if(isFull()&&!on)fullOffT=performance.now();document.body.classList.toggle('full',on);
+  for(const b of document.querySelectorAll('.fullB')){b.textContent=on?'全画面をやめる':'全画面にする';b.setAttribute('aria-pressed',on)}}
+function setFull(on){
+  if(!on){markFull(false);if(fsEl())try{const q=(document.exitFullscreen||document.webkitExitFullscreen).call(document);if(q&&q.catch)q.catch(()=>{})}catch(_){}return}
+  markFull(true);
+  if(fsReq&&!fsEl())try{const q=fsReq.call(document.documentElement);if(q&&q.catch)q.catch(()=>{})}catch(_){}
+}
+const toggleFull=()=>setFull(!isFull());
+for(const n of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(n,()=>markFull(!!fsEl()));
+if(!fsReq)document.body.classList.add('noFs');
+for(const b of document.querySelectorAll('.fullB'))b.onclick=()=>{b.blur();initAudio();toggleFull()};
 function tryFull(){if(!touchMode)return;try{const d=document.documentElement,r=d.requestFullscreen||d.webkitRequestFullscreen;if(r&&!document.fullscreenElement){const q=r.call(d);const lk=()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(_){}};q&&q.then?q.then(lk,()=>{}):lk()}}catch(_){}}
 
 /* ---------- stages ----------
