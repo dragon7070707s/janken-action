@@ -225,7 +225,7 @@ body.touch.noFs .fullB{display:none}
 <li><kbd>Esc</kbd>：タイトルへ戻る（全画面のときは、まず全画面をやめる）　<kbd>M</kbd>：音のオン・オフ</li></ul></section>
 <section><h3>手ごとの特徴</h3><ul>
 <li><b>グー</b>：遅いが重い一撃。石は1個だけ（数値調整で変更可）。空のとき右クリックで約1秒掘って全部補充（その間動けない）</li>
-<li><b>チョキ</b>：素早い連撃と短い踏み込み。刃は3本。外れた刃は地面に刺さるので拾いに行く（相手の弾とぶつかった刃も落ちる）</li>
+<li><b>チョキ</b>：素早い連撃と短い踏み込み。刃は3本。刃は相手を突き抜けて奥の地面に刺さるので、拾いに行く（ガードされても突き抜ける。相手の弾とぶつかった刃はその場に落ちる）</li>
 <li><b>パー</b>：広い範囲のビンタ。右クリックを押している間、紙がカーソルを追う（その間動けない）</li></ul></section>
 <section><h3>相性（遠距離だけ）</h3><ul>
 <li>ダメージは相性に関係なく同じ。ガードすると3割に減る</li>
@@ -257,7 +257,7 @@ const HANDS={  // 12/11 リュウ調整版（有利:不利 ≒ 3:1）＋12/21 �
     rng:{dmg:16,spd:860,r:27,cd:.3,dig:.6,n:1},col:'#8a6a4a'},
   choki:{name:'チョキ',speed:262,
     mel:{wind:.08,act:.09,rec:.13,range:41,arc:1.2217304763960306,dmg:10,kb:180,move:0,lunge:360},
-    rng:{dmg:11,spd:800,r:12,cd:.15,reach:560,n:3},col:'#9aa4b2'},
+    rng:{dmg:11,spd:800,r:12,cd:.15,reach:420,n:3},col:'#9aa4b2'},
   pa:{name:'パー',speed:228,
     mel:{wind:.18,act:.12,rec:.26,range:55,arc:1.710422666954443,dmg:13,kb:140,move:.3},
     rng:{dmg:12,spd:380,r:17,cd:1,life:2.8,turn:5},col:'#f1e3b5'}
@@ -612,7 +612,7 @@ function updProjs(dt){
   }
   for(const p of projs){
     if(p.dead||p.stuck)continue;
-    for(const f of [P1,P2]){if(f===p.owner||f.dead||dist(p,f)>p.r+f.r||domeOf(f.x,f.y)!==p.z)continue;projHit(p,f)}
+    for(const f of [P1,P2]){if(f===p.owner||p.hit||f.dead||dist(p,f)>p.r+f.r||domeOf(f.x,f.y)!==p.z)continue;projHit(p,f)}
   }
   projs=projs.filter(p=>!p.dead);
 }
@@ -637,7 +637,7 @@ function projHit(p,f){
     tutoEv('counter',f);return;
   }
   hurt(f,p.dmg,ux*(p.type==='gu'?380:160),uy*(p.type==='gu'?380:160),p.owner);tutoEv(f.guard?'guarded':'rng',f.guard?f:p.owner);
-  if(p.type==='choki'){p.stuck=true;p.x=f.x-ux*(f.r+6);p.y=f.y-uy*(f.r+6)}else kill(p);
+  if(p.type==='choki')p.hit=true;else kill(p);  // 刃は貫通して奥へ飛ぶ。当たるのは1本につき1回だけ
 }
 
 /* ---------- ultimate ---------- */
@@ -720,7 +720,7 @@ function cpuInput(c,e,dt){
   if(c.x<110)mx+=1;if(c.x>W-110)mx-=1;if(c.y<110)my+=1;if(c.y>H-110)my-=1;
   const err=d*D.acc;if(Math.random()<dt*2){ai.ex=(Math.random()-.5)*err;ai.ey=(Math.random()-.5)*err}
   const inp={mx,my,ax:e.x+(ai.ex||0),ay:e.y+(ai.ey||0),melee:false,ranged:false,rangedHeld:false,guard:false};
-  const threat=projs.some(p=>p.owner===e&&!p.stuck&&dist(p,c)<190&&((p.vx??Math.cos(p.a))*(c.x-p.x)+(p.vy??Math.sin(p.a))*(c.y-p.y))>0)||(dg&&dg.u.hand==='pa');
+  const threat=projs.some(p=>p.owner===e&&!p.stuck&&!p.hit&&dist(p,c)<190&&((p.vx??Math.cos(p.a))*(c.x-p.x)+(p.vy??Math.sin(p.a))*(c.y-p.y))>0)||(dg&&dg.u.hand==='pa');
   const swing=e.act&&e.act.kind==='melee'&&d<HANDS[e.hand].mel.range+70&&e.act.t<HANDS[e.hand].mel.wind;
   if((threat||swing)&&ai.gt<=0){ai.gt=-1;ai.guardFor=Math.random()<D.guard?.45:0}
   if(ai.guardFor>0){ai.guardFor-=dt;inp.guard=true;if(ai.guardFor<=0)ai.gt=.6}
@@ -733,7 +733,7 @@ function cpuInput(c,e,dt){
     else if(!see&&c.hand!=='pa'){ai.rt=.25}
     else if(c.ban){}
     else if(c.hand==='gu'){if(c.ammo&&d>180)inp.ranged=true;else if(!c.ammo&&d>300)inp.ranged=true}
-    else if(c.hand==='choki'){if(c.ammo>0&&d>140)inp.ranged=true}
+    else if(c.hand==='choki'){if(c.ammo>0&&d>140&&d<HANDS.choki.rng.reach+30)inp.ranged=true}  // 届かない距離では投げない
     else if(d>180){inp.ranged=true;ai.pilot=.8+Math.random()*.8}
   }
   if(ai.pilot>0){ai.pilot-=dt;inp.rangedHeld=true;if(d<150)ai.pilot=0}
@@ -983,7 +983,7 @@ const TUTO=[
   {t:'グーの遠距離：石を投げる',me:'gu',foe:'gu',ic:'r',b:'tRng',pc:'ダミーを狙って <b>右クリック</b>',sp:'<b>「遠」</b> をタップ（引っぱると狙える）',sub:'石がないときに押すと、掘って補充（その間は動けない）。',
     goals:[{ev:'rng',l:'石を当てる',n:1},{ev:'dig',l:'掘って補充する',n:1}]},
   {t:'チョキの近接：素早い連撃',me:'choki',foe:'gu',ic:'l',b:'tMel',pc:'ダミーに近づいて <b>左クリック</b> を連打',sp:'ダミーに近づいて <b>「近」</b> を連打',sub:'1発は軽いけど、すぐ次が出せる。',goals:[{ev:'mel',l:'当てる',n:3}]},
-  {t:'チョキの遠距離：刃を投げる',me:'choki',foe:'gu',ic:'r',b:'tRng',pc:'ダミーを狙って <b>右クリック</b>',sp:'<b>「遠」</b> をタップ（引っぱると狙える）',sub:'投げた刃は地面に落ちる。上を歩けば拾って、また投げられる。',
+  {t:'チョキの遠距離：刃を投げる',me:'choki',foe:'gu',ic:'r',b:'tRng',pc:'ダミーを狙って <b>右クリック</b>',sp:'<b>「遠」</b> をタップ（引っぱると狙える）',sub:'刃は相手を突き抜けて、奥の地面に落ちる。上を歩けば拾って、また投げられる。',
     goals:[{ev:'rng',l:'刃を当てる',n:1},{ev:'pick',l:'落ちた刃を拾う',n:1}]},
   {t:'パーの近接：広いビンタ',me:'pa',foe:'gu',ic:'l',b:'tMel',pc:'ダミーに近づいて <b>左クリック</b>',sp:'ダミーに近づいて <b>「近」</b> をタップ',sub:'横に広いから、少しずれても当たる。',goals:[{ev:'mel',l:'当てる',n:1}]},
   {t:'パーの遠距離：紙をあやつる',me:'pa',foe:'gu',ic:'r',b:'tRng',pc:'<b>右クリックを押したまま</b>、マウスで紙を曲げよう',sp:'<b>「遠」を押したまま</b>、当たるまで待とう（引っぱると曲がる）',sub:'あやつっている間は動けない。',goals:[{ev:'rng',l:'紙を当てる',n:1}]},
@@ -1016,7 +1016,7 @@ function tutoEv(ev,f){
 function tutoFoe(){ // ダミーの動き：吹っ飛ばされたら元の場所へ戻る。shoot の回は一定間隔で撃つ
   const S=TUTO[tuto.i],h=spawn(1),i={mx:0,my:0,ax:P1.x,ay:P1.y,melee:false,ranged:false,rangedHeld:true,guard:false};
   const d=dist(P1,P2);
-  if(S.shoot&&d>480){i.mx=P1.x-P2.x;i.my=P1.y-P2.y}   // 遠すぎると刃が届かないので寄る
+  if(S.shoot&&d>Math.min(480,HANDS.choki.rng.reach-20)){i.mx=P1.x-P2.x;i.my=P1.y-P2.y}   // 遠すぎると刃が届かないので寄る
   else if(!S.shoot&&dist(P2,h)>8&&d>P1.r+P2.r+12){i.mx=h.x-P2.x;i.my=h.y-P2.y}
   if(S.shoot&&tuto.sh>=TU_SHOT&&!P2.act&&P2.stun<=0&&P2.rcd<=0){
     if(!tuto.done){projs=projs.filter(p=>p.owner!==P2);P2.ammo=P2.maxAmmo;i.ranged=true;tuto.sh=0}
@@ -1037,7 +1037,7 @@ function drawTuto(){ // 目印：行き先の丸、攻撃する相手の矢印�
   else if(!S.shoot){const y=P2.y-P2.r-26+Math.sin(t*6)*5;cx.fillStyle='#ffd23f';cx.strokeStyle='#14161b';cx.lineWidth=3;cx.beginPath();cx.moveTo(P2.x-15,y-18);cx.lineTo(P2.x+15,y-18);cx.lineTo(P2.x,y);cx.closePath();cx.fill();cx.stroke()}
   else{const k=(tuto.sh-(TU_SHOT-TU_WARN))/TU_WARN;
     if(k>0&&!P2.act){cx.strokeStyle='#e8343a';cx.lineWidth=6;cx.beginPath();cx.arc(P2.x,P2.y,P2.r+14+60*(1-Math.min(1,k)),0,7);cx.stroke();say('くるよ！',P2.x,P2.y-62,'#ff8a8a')}
-    if(!P1.guard&&(k>0||projs.some(p=>p.owner===P2&&!p.stuck)))say('ガード！',P1.x,P1.y-52,'#ffd23f')}
+    if(!P1.guard&&(k>0||projs.some(p=>p.owner===P2&&!p.stuck&&!p.hit)))say('ガード！',P1.x,P1.y-52,'#ffd23f')}
   cx.restore();
 }
 const mouseSvg=b=>`<svg viewBox="0 0 40 56"><rect x="2" y="2" width="36" height="52" rx="18" fill="#2a2e37" stroke="#f2f3f5" stroke-width="3"/><path d="M${b==='r'?'20 3.5h2a14.5 14.5 0 0 1 14.5 14.5V24H20z':'20 3.5h-2A14.5 14.5 0 0 0 3.5 18V24H20z'}" fill="${b==='m'?'none':'#ffd23f'}"/><path d="M20 3v21M3 24h34" stroke="#f2f3f5" stroke-width="2.5"/><rect x="16" y="9" width="8" height="12" rx="4" fill="${b==='m'?'#ffd23f':'#14161b'}" stroke="#f2f3f5" stroke-width="2"/></svg>`;
