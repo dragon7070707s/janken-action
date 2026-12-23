@@ -331,7 +331,11 @@ addEventListener('keydown',e=>{const tg=e.target&&e.target.tagName;if(tg==='INPU
   if(k==='escape'&&state!=='title'){if(DEV&&state==='test'&&dev.fromEd)openEditor(true);else toTitle()}if(k==='m')toggleMute();});
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 addEventListener('blur',()=>{keys.clear();mouse.l=mouse.r=mouse.m=false});
-const toLogical=e=>{const b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)/b.width*W,y:(e.clientY-b.top)/b.height*H}};
+/* 試合中はステージ全体を少し縮めて下に寄せ、空いた上の余白（TOP）にHPゲージを置く。
+   ステージの座標（1280×720）はそのままで、変わるのは見せ方だけ。タイトルとエディタは等倍 */
+const TOP=48;
+const view=()=>{if(state==='title'||state==='edit')return{k:1,x:0,y:0};const k=(H-TOP)/H;return{k,x:W*(1-k)/2,y:TOP}};
+const toLogical=e=>{const b=cv.getBoundingClientRect(),v=view();return{x:((e.clientX-b.left)/b.width*W-v.x)/v.k,y:((e.clientY-b.top)/b.height*H-v.y)/v.k}};
 cv.addEventListener('mousemove',e=>{const p=toLogical(e);mouse.x=p.x;mouse.y=p.y;if(state==='edit')edMove()});
 cv.addEventListener('mousedown',e=>{e.preventDefault();if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();initAudio();const p=toLogical(e);mouse.x=p.x;mouse.y=p.y;if(state==='edit'){edDown(e.button);return}
   if(e.button===0){mouse.l=true;mouse.lP=true}if(e.button===2){mouse.r=true;mouse.rP=true}if(e.button===1)mouse.m=true});
@@ -804,7 +808,7 @@ for(const s of document.querySelectorAll('svg[data-g]'))s.innerHTML=svgG[s.datas
 
 /* ---------- draw ---------- */
 function drawArena(){
-  cx.fillStyle='#eceef1';cx.fillRect(0,0,W,H);
+  cx.fillStyle='#eceef1';cx.fillRect(M/2,M/2,W-M,H-M);   // 外壁の内側だけ塗る（縮めて表示したとき外周に白い線が出ないように）
   cx.strokeStyle='#dde1e6';cx.lineWidth=2;
   for(let x=M;x<W;x+=64){cx.beginPath();cx.moveTo(x,M);cx.lineTo(x,H-M);cx.stroke()}
   for(let y=M;y<H;y+=64){cx.beginPath();cx.moveTo(M,y);cx.lineTo(W-M,y);cx.stroke()}
@@ -907,14 +911,13 @@ function drawUlt(u,top){
   cx.restore();
 }
 /* HPゲージ：左が自分、右が相手。減った分は少しの間うすい色で残る。
-   ゲージは競技エリアの上端に少しかかるので、そこに人や弾が来たら透けさせる */
-const HP={w:520,h:36,y:6,x:20},hpLag={};
+   ステージの上の余白（TOP）に収まる大きさにしてある */
+const HP={w:500,h:36,y:6,x:44},hpLag={};
 function hpBar(f,left,who){
   const x=left?HP.x:W-HP.x-HP.w,{w,h,y}=HP,hp=Math.max(0,Math.round(f.hp)),k=Math.min(1,Math.max(0,f.hp)/TUNE.hp),low=k>0&&k<=.3;
   const L=hpLag[left?0:1]??={v:k,t:0},now=performance.now(),dt=Math.min(.05,(now-(L.at||now))/1000);L.at=now;
   if(k>=L.v){L.v=k;L.k=k}else{if(k!==L.k){L.k=k;L.t=.35}L.t-=dt;if(L.t<=0)L.v=Math.max(k,L.v-dt*.7)}
-  const under=[P1,P2,...projs].some(o=>!o.dead&&o.y-o.r-20<y+h&&o.x+o.r>x&&o.x-o.r<x+w);
-  cx.save();cx.globalAlpha=under?.5:1;
+  cx.save();
   cx.fillStyle='#14161b';cx.beginPath();cx.roundRect(x-4,y-4,w+8,h+8,10);cx.fill();
   cx.beginPath();cx.roundRect(x,y,w,h,7);cx.clip();
   cx.fillStyle='#3a404c';cx.fillRect(x,y,w,h);
@@ -956,7 +959,10 @@ function frame(dt){
   for(const p of parts){p.x+=p.vx*sdt;p.y+=p.vy*sdt;p.vx*=.92;p.vy*=.92;p.life-=sdt}parts=parts.filter(p=>p.life>0);
   for(const t of texts){t.y-=40*sdt;t.life-=sdt}texts=texts.filter(t=>t.life>0);
   shake*=Math.exp(-10*dt);
-  cx.save();if(shake>.5)cx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+  const v=view();cx.fillStyle='#2a2e37';cx.fillRect(0,0,W,H);   // 余白は外壁と同じ色
+  cx.save();cx.translate(v.x,v.y);cx.scale(v.k,v.k);
+  if(shake>.5)cx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+  cx.beginPath();cx.rect(-6,-6,W+12,H+12);cx.clip();   // ビームなどが余白にはみ出さないように
   if(state==='edit')edDraw();else drawArena();
   if(P1){for(const it of items)drawItem(it);for(const u of ults)drawUlt(u,false);for(const p of projs)drawProj(p);drawFighter(P1);drawFighter(P2);drawDomeTop();for(const u of ults)drawUlt(u,true);if(touchMode)drawTouchAim();if(state==='tuto')drawTuto()}
   if(DEV&&state==='test'&&dev.box)devBoxes();
