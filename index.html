@@ -97,7 +97,7 @@ body.touch #touchUI{display:block}body.touch.editing #touchUI{display:none}
 #tMel{right:4cqh;bottom:5cqh;width:27cqh;height:27cqh;font-size:7cqh}
 #tRng{right:34cqh;bottom:3cqh;width:22cqh;height:22cqh}
 #tGrd{right:7cqh;bottom:37cqh;width:19cqh;height:19cqh;font-size:3.6cqh}
-#tTop{position:absolute;top:5cqh;right:2cqh;display:flex;gap:1.2cqh;pointer-events:auto}
+#tTop{position:absolute;top:8.4cqh;right:2cqh;display:flex;gap:1.2cqh;pointer-events:auto}
 #tTop button{min-height:0;height:6.4cqh;padding:0 2.2cqh;font-size:2.8cqh;background:#14161bb0;color:#fff;touch-action:manipulation}
 #tTop button[hidden]{display:none}
 #rotHint{display:none;position:fixed;inset:0;z-index:50;background:#14161bf5;place-items:center;text-align:center;padding:24px;font:400 24px/1.4 "Dela Gothic One",sans-serif}
@@ -112,6 +112,27 @@ body.touch #touchUI{display:block}body.touch.editing #touchUI{display:none}
   body.touch.editing #edBar{flex:1;margin:0;border-radius:0;overflow-y:auto;align-content:start;padding:8px;gap:8px}
   body.touch.editing #edBar .edrow h4{width:100%}
 }
+/* ---------- チュートリアルの説明パネル（下は操作の場所なので、HPゲージのすぐ下に出す） ---------- */
+#tuto{position:absolute;inset:0;pointer-events:none;container-type:size}
+#tuto[hidden]{display:none}
+.tp{position:absolute;top:8.4cqh;left:50%;transform:translateX(-50%);width:62%;display:flex;gap:max(10px,2cqh);align-items:center;background:#14161be8;border-radius:max(10px,2cqh);padding:max(6px,1.5cqh) max(10px,2.2cqh);font:800 max(12px,2.7cqh)/1.4 "M PLUS Rounded 1c",sans-serif}
+.tp.ok{box-shadow:0 0 0 max(2px,.5cqh) var(--y)}
+.tp .ic{flex:none;display:grid;place-items:center}
+.tp .ic svg{height:max(40px,9cqh);width:auto;display:block}
+.tp .tx{flex:1}
+.tp h3{margin:0;font:400 max(14px,3.3cqh)/1.3 "Dela Gothic One",sans-serif;color:var(--y)}
+.tp h3 small{font:800 max(11px,2.2cqh) "M PLUS Rounded 1c",sans-serif;color:#cfd3da;margin-right:.8em}
+.tp p{margin:0}.tp .sub{color:#cfd3da;font-weight:500}
+.tp .gl{display:flex;flex-wrap:wrap;gap:0 1.2em}.tp .gl .d{color:var(--y)}
+.tp .bt{flex:none;display:grid;gap:max(4px,1cqh)}
+.tp button{pointer-events:auto;min-height:max(32px,5.6cqh);padding:0 max(12px,2.4cqh);font-size:max(12px,2.4cqh);touch-action:manipulation}
+.tp button[hidden]{display:none}
+.tp kbd{font-size:.95em}
+body.touch .tp{left:2%;transform:none;width:68%}
+.tb.hintb{animation:hintb .9s infinite alternate;border-color:var(--y)}
+@keyframes hintb{to{box-shadow:0 0 0 1.6cqh #ffd23f99}}
+@media(prefers-reduced-motion:reduce){.tb.hintb{animation:none;box-shadow:0 0 0 1.2cqh #ffd23f99}}
+.sumup{list-style:none;margin:12px auto;padding:0;display:grid;gap:6px;text-align:left;width:fit-content;font-weight:800}
 /* 全画面：画面いっぱいに16:9で表示（ステージ作成・数値調整中は下のパネルが要るので普段の並びのまま） */
 body.full:not(.editing):not(.tuning){overflow:hidden}
 body.full:not(.editing):not(.tuning) .cab{position:fixed;inset:0;z-index:40;max-width:none;padding:0;display:grid;place-items:center;background:#0d0f14}
@@ -138,6 +159,11 @@ body.touch.noFs .fullB{display:none}
   <div class="tb" id="tGrd">ガード</div>
   <div id="tTop"><button id="tMute">音 オン</button><button id="tExit" hidden>タイトルへ</button></div>
 </div>
+<div id="tuto" hidden><div class="tp" id="tpBox">
+  <div class="ic" id="tpIc" aria-hidden="true"></div>
+  <div class="tx" aria-live="polite"><h3 id="tpH"></h3><p id="tpT"></p><p class="sub" id="tpS"></p><div class="gl" id="tpG"></div></div>
+  <div class="bt"><button id="tpNext" hidden>つぎへ</button><button class="ghost" id="tpSkip">とばす</button><button class="ghost" id="tpBack">まえへ</button></div>
+</div></div>
 <div class="ov on" id="ovTitle" style="background:#0d0f14b3"><div>
   <h2 class="bigLogo" aria-label="RPS REVERSE"><span class="logo" aria-hidden="true"><b>RPS</b><em><i>R</i>EVERSE</em></span></h2>
   <p>手は試合前に「せーの」で決めたら、そのラウンド中は変えられない。</p>
@@ -146,7 +172,7 @@ body.touch.noFs .fullB{display:none}
   <div class="step"><span>先に</span><button class="ghost" id="winDn" aria-label="勝利数を減らす">－</button><b id="winN">3</b><button class="ghost" id="winUp" aria-label="勝利数を増やす">＋</button><span>本取ったら勝ち</span></div>
   <div class="step" id="stageRow"><span>ステージ</span><select id="stageSel" aria-label="ステージ"></select><button class="ghost" id="editBtn">ステージを作る</button></div>
   <div class="step" id="diffRow"><span>CPUの強さ</span><button class="ghost dif" data-d="0">よわい</button><button class="ghost dif" data-d="1">ふつう</button><button class="ghost dif" data-d="2">つよい</button></div>
-  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button id="startBtn">CPUと対戦する</button><button class="ghost fullB" aria-pressed="false">全画面にする</button><button class="ghost" id="testBtn" hidden>テストステージ（開発用）</button><button class="ghost" id="tuneBtn" hidden>数値調整（開発用）</button></div>
+  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button id="startBtn">CPUと対戦する</button><button class="ghost" id="tutoBtn">チュートリアル</button><button class="ghost fullB" aria-pressed="false">全画面にする</button><button class="ghost" id="testBtn" hidden>テストステージ（開発用）</button><button class="ghost" id="tuneBtn" hidden>数値調整（開発用）</button></div>
 </div></div>
 <div class="ov" id="ovPick" style="background:#0d0f14bf"><div>
   <h2 id="pickTitle">手を選んでください</h2>
@@ -157,6 +183,13 @@ body.touch.noFs .fullB{display:none}
 <div class="ov" id="ovEnd"><div>
   <h2 id="endTitle"></h2><p id="endSub"></p>
   <div style="display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap"><button id="againBtn">もう一度</button><button class="ghost" id="toTitle">タイトルへ</button></div>
+</div></div>
+<div class="ov" id="ovTuto"><div>
+  <h2 style="color:#ffd23f">練習おわり！</h2>
+  <p>遠距離がきたらガード。手の相性がいいと、こうなる。</p>
+  <ul class="sumup"><li>グーのガード → チョキの刃をくだく</li><li>チョキのガード → パーの紙を切る</li><li>パーのガード → グーの石をはね返す</li></ul>
+  <p>不利な手のときは、近づいて殴れ！</p>
+  <div style="display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap"><button id="tuPlay">CPUと対戦する</button><button class="ghost" id="tuAgain">もう一度練習する</button><button class="ghost" id="tuTitle">タイトルへ</button></div>
 </div></div>
 </div>
 <div class="edbar" id="edBar" hidden>
@@ -188,10 +221,11 @@ body.touch.noFs .fullB{display:none}
 <li>左クリック：近接攻撃　右クリック：遠距離攻撃</li>
 <li>ホイールクリック（または <kbd>Space</kbd>）：ガード</li>
 <li><kbd>F</kbd>：全画面のオン・オフ（テストステージ以外）</li>
+<li>はじめての人は、タイトルの「チュートリアル」で順番に試せる</li>
 <li><kbd>Esc</kbd>：タイトルへ戻る（全画面のときは、まず全画面をやめる）　<kbd>M</kbd>：音のオン・オフ</li></ul></section>
 <section><h3>手ごとの特徴</h3><ul>
 <li><b>グー</b>：遅いが重い一撃。石は1個だけ（数値調整で変更可）。空のとき右クリックで約1秒掘って全部補充（その間動けない）</li>
-<li><b>チョキ</b>：素早い連撃と短い踏み込み。刃は2本。外れた刃は地面に刺さるので拾いに行く（相手の弾とぶつかった刃も落ちる）</li>
+<li><b>チョキ</b>：素早い連撃と短い踏み込み。刃は3本。外れた刃は地面に刺さるので拾いに行く（相手の弾とぶつかった刃も落ちる）</li>
 <li><b>パー</b>：広い範囲のビンタ。右クリックを押している間、紙がカーソルを追う（その間動けない）</li></ul></section>
 <section><h3>相性（遠距離だけ）</h3><ul>
 <li>ダメージは相性に関係なく同じ。ガードすると3割に減る</li>
@@ -288,6 +322,7 @@ const toggleMute=()=>{muted=!muted;drawMute();initAudio();try{localStorage.setIt
 const keys=new Set();let mouse={x:W/2,y:H/2,l:false,r:false,m:false,lP:false,rP:false};
 addEventListener('keydown',e=>{const tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT')return;const k=e.key.toLowerCase();keys.add(k);
   if(state==='edit')edKey(k,e);if(k===' ')e.preventDefault();
+  if(state==='tuto'&&k==='enter'&&!e.repeat){e.preventDefault();if(tuto.done)tutoGo(1)}
   if(state==='pick'&&['1','2','3'].includes(k))choose(ORDER[+k-1]);
   if(DEV&&!e.repeat)devKey(k);
   if(k==='f'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&state!=='test'&&state!=='edit')toggleFull();
@@ -376,7 +411,7 @@ function touchInput(){
   return o;
 }
 function touchFrame(){ // ボタンの表示を状態に合わせる
-  const play=['fight','ko','reveal','test'].includes(state);if(play!==tc.play){tc.play=play;tUI.classList.toggle('play',play);if(!play){tc.mv=tc.atk=tc.fire=null;tc.guard=null;tc.rngHeld=false;showStick();for(const b of tUI.querySelectorAll('.tb'))b.classList.remove('on')}}
+  const play=['fight','ko','reveal','test','tuto'].includes(state);if(play!==tc.play){tc.play=play;tUI.classList.toggle('play',play);if(!play){tc.mv=tc.atk=tc.fire=null;tc.guard=null;tc.rngHeld=false;showStick();for(const b of tUI.querySelectorAll('.tb'))b.classList.remove('on')}}
   const ex=state!=='title'&&state!=='edit';if($('tExit').hidden===ex){$('tExit').hidden=!ex;$('tExit').textContent='タイトルへ';tc.exitT=0}
   if(!P1||!play)return;
   const f=P1,l=f.ult?'必殺':f.hand==='gu'?(f.ammo>0?'投げる':'掘る'):f.hand==='choki'?(f.maxAmmo<=0?'刃なし':`刃 ${f.ammo}`):(f.ban?'紙なし':'紙');
@@ -520,7 +555,7 @@ function updFighter(f,inp,foe,dt){
       if(a.t>=m.wind&&a.t<m.wind+m.act&&m.lunge){f.x+=Math.cos(a.a)*m.lunge*dt;f.y+=Math.sin(a.a)*m.lunge*dt}
       if(a.t>=m.wind&&!a.hit){a.hit=true;meleeHit(f,foe,m,a.a)}
       if(a.t>=m.wind+m.act+m.rec)f.act=null;
-    }else if(a.kind==='dig'){mv=0;if(a.t>=HANDS.gu.rng.dig){f.ammo=f.maxAmmo;f.act=null;sfx('pick');popText(f.x,f.y-34,'石ゲット','#fff')}}
+    }else if(a.kind==='dig'){mv=0;if(a.t>=HANDS.gu.rng.dig){f.ammo=f.maxAmmo;f.act=null;sfx('pick');tutoEv('dig',f);popText(f.x,f.y-34,'石ゲット','#fff')}}
     else if(a.kind==='throw'){mv=.5;if(a.t>=.2)f.act=null}
     else if(a.kind==='pilot'){mv=0;if(!inp.rangedHeld||!projs.includes(a.p)){a.p.guided=false;f.act=null}}
   }
@@ -534,12 +569,12 @@ function updFighter(f,inp,foe,dt){
   const dk=Math.exp(-9*dt);f.kx*=dk;f.ky*=dk;
   pushOut(f);owBlock(f,px,py);
   f.x=Math.max(M+f.r,Math.min(W-M-f.r,f.x));f.y=Math.max(M+f.r,Math.min(H-M-f.r,f.y));
-  if(f.hand==='choki')for(const p of projs)if(p.owner===f&&p.stuck&&dist(p,f)<f.r+16){p.dead=true;f.ammo++;sfx('pick');popText(f.x,f.y-34,'回収','#fff')}
+  if(f.hand==='choki')for(const p of projs)if(p.owner===f&&p.stuck&&dist(p,f)<f.r+16){p.dead=true;f.ammo++;sfx('pick');tutoEv('pick',f);popText(f.x,f.y-34,'回収','#fff')}
 }
 function meleeHit(f,t,m,a){
   if(t.dead)return;
   const d=dist(f,t),da=Math.abs(ang(a,Math.atan2(t.y-f.y,t.x-f.x)));
-  if(d<=m.range+f.r+t.r&&da<=m.arc/2+.2&&sameZone(f,t)&&!owCut(f,t)){hurt(t,m.dmg,Math.cos(a)*m.kb,Math.sin(a)*m.kb,f)}
+  if(d<=m.range+f.r+t.r&&da<=m.arc/2+.2&&sameZone(f,t)&&!owCut(f,t)){hurt(t,m.dmg,Math.cos(a)*m.kb,Math.sin(a)*m.kb,f);tutoEv('mel',f)}
   for(const w of walls){if(w.hard||w.dead)continue;const n=near(f.x,f.y,w);if(n.d<=m.range+f.r&&Math.abs(ang(a,Math.atan2(n.qy-f.y,n.qx-f.x)))<=m.arc/2+.3)hitWall(w,m.dmg*(f.buf.pow>0?TUNE.powMul:1))}
 }
 
@@ -599,9 +634,9 @@ function projHit(p,f){
     if(p.type==='choki'){breakBlade(p);popText(f.x,f.y-44,'刃を粉砕！',"#ffd23f");popText(o.x,o.y-44,`刃 残り${o.maxAmmo}本`,'#fff')}
     else if(p.type==='pa'){kill(p);o.ban=true;if(o.act&&o.act.kind==='pilot')o.act=null;popText(f.x,f.y-44,'紙を切った！','#ffd23f');popText(o.x,o.y-44,'紙が使えなくなった','#fff')}
     else{const a=Math.atan2(o.y-p.y,o.x-p.x);p.owner=f;p.z=domeOf(f.x,f.y);p.vx=Math.cos(a)*900;p.vy=Math.sin(a)*900;p.life=2;p.refl=true;p.x=f.x+Math.cos(a)*(f.r+p.r+4);p.y=f.y+Math.sin(a)*(f.r+p.r+4);popText(f.x,f.y-44,'石を反射！','#ffd23f')}
-    return;
+    tutoEv('counter',f);return;
   }
-  hurt(f,p.dmg,ux*(p.type==='gu'?380:160),uy*(p.type==='gu'?380:160),p.owner);
+  hurt(f,p.dmg,ux*(p.type==='gu'?380:160),uy*(p.type==='gu'?380:160),p.owner);tutoEv(f.guard?'guarded':'rng',f.guard?f:p.owner);
   if(p.type==='choki'){p.stuck=true;p.x=f.x-ux*(f.r+6);p.y=f.y-uy*(f.r+6)}else kill(p);
 }
 
@@ -706,14 +741,14 @@ function cpuInput(c,e,dt){
 }
 
 /* ---------- flow ---------- */
-function show(id){for(const o of ['ovTitle','ovPick','ovEnd'])$(o).classList.toggle('on',o===id)}
+function show(id){for(const o of ['ovTitle','ovPick','ovEnd','ovTuto'])$(o).classList.toggle('on',o===id)}
 function banner(t,col,ms){const b=$('banner');b.textContent=t;b.style.color=col||'#fff';b.style.display='block';clearTimeout(b._t);if(ms)b._t=setTimeout(()=>b.style.display='none',ms)}
-function toTitle(){state='title';P1=null;show('ovTitle');$('banner').style.display='none';$('edBar').hidden=true;document.body.classList.remove('editing');if(DEV){dev.fromEd=false;tuneShow(false)}titleStages()}
+function toTitle(){state='title';tuto.on=false;P1=null;show('ovTitle');$('banner').style.display='none';$('edBar').hidden=true;document.body.classList.remove('editing');if(DEV){dev.fromEd=false;tuneShow(false)}titleStages()}
 let demoT=0;
-function clearWorld(){projs=[];parts=[];texts=[];items=[];ults=[];rings.length=0}
+function clearWorld(){delete hpLag[0];delete hpLag[1];projs=[];parts=[];texts=[];items=[];ults=[];rings.length=0}
 function setupDemo(){const h1=ORDER[Math.floor(Math.random()*3)],h2=ORDER[Math.floor(Math.random()*3)];
   curStage=pickStage();resetWalls();P1=fighter(spawn(0).x,spawn(0).y,'#e8343a',h1,true);P2=fighter(spawn(1).x,spawn(1).y,'#2f6bff',h2,true);clearWorld();itemT=2;demoT=0}
-function startMatch(st){curStage=st||pickStage();score=[0,0];round=0;newPick()}
+function startMatch(st){tuto.on=false;curStage=st||pickStage();score=[0,0];round=0;newPick()}
 function newPick(){
   round++;state='pick';pickT=10;cpuPick=forceCpu||ORDER[Math.floor(Math.random()*3)];
   resetWalls();P1=P2=null;clearWorld();
@@ -734,6 +769,7 @@ function choose(h){
 }
 function ko(f){
   if(state==='sim'){f.dead=true;return}
+  if(state==='tuto'){f.hp=TUNE.hp;popText(f.x,f.y-60,'KO！（練習なので回復）','#ffd23f');burst(f.x,f.y,f.color,30,380);return}
   if(DEV&&state==='test'){f.hp=TUNE.hp;popText(f.x,f.y-60,'KO（テストなので回復）','#ffd23f');burst(f.x,f.y,f.color,30,380);return}
   if(state==='title'){f.dead=true;burst(f.x,f.y,f.color,40,420);demoT=1.6;return}
   sfx('ko');hs=.15;
@@ -870,14 +906,37 @@ function drawUlt(u,top){
   }
   cx.restore();
 }
+/* HPゲージ：左が自分、右が相手。減った分は少しの間うすい色で残る。
+   ゲージは競技エリアの上端に少しかかるので、そこに人や弾が来たら透けさせる */
+const HP={w:520,h:36,y:6,x:20},hpLag={};
+function hpBar(f,left,who){
+  const x=left?HP.x:W-HP.x-HP.w,{w,h,y}=HP,hp=Math.max(0,Math.round(f.hp)),k=Math.min(1,Math.max(0,f.hp)/TUNE.hp),low=k>0&&k<=.3;
+  const L=hpLag[left?0:1]??={v:k,t:0},now=performance.now(),dt=Math.min(.05,(now-(L.at||now))/1000);L.at=now;
+  if(k>=L.v){L.v=k;L.k=k}else{if(k!==L.k){L.k=k;L.t=.35}L.t-=dt;if(L.t<=0)L.v=Math.max(k,L.v-dt*.7)}
+  const under=[P1,P2,...projs].some(o=>!o.dead&&o.y-o.r-20<y+h&&o.x+o.r>x&&o.x-o.r<x+w);
+  cx.save();cx.globalAlpha=under?.5:1;
+  cx.fillStyle='#14161b';cx.beginPath();cx.roundRect(x-4,y-4,w+8,h+8,10);cx.fill();
+  cx.beginPath();cx.roundRect(x,y,w,h,7);cx.clip();
+  cx.fillStyle='#3a404c';cx.fillRect(x,y,w,h);
+  const part=(v,c)=>{cx.fillStyle=c;cx.fillRect(left?x:x+w-w*v,y,w*v,h)};   // 真ん中側から減る
+  part(L.v,'#ffe9a0');part(k,f.color);
+  if(low&&Math.floor(now/250)%2)part(k,'#ffffff55');
+  cx.fillStyle='#ffffff26';cx.fillRect(x,y,w,h*.4);
+  const bf=[f.buf.spd>0?'速':'',f.buf.pow>0?'攻':'',f.buf.bar>0?'盾':'',f.ult?'必殺OK':''].filter(Boolean).join(' ');
+  const tx=(t,px,al,font)=>{cx.font=font;cx.textAlign=al;cx.lineJoin='round';cx.lineWidth=5;cx.strokeStyle='#14161b';cx.strokeText(t,px,y+h/2+1);cx.fillStyle='#fff';cx.fillText(t,px,y+h/2+1)};
+  cx.textBaseline='middle';
+  tx(String(hp),left?x+12:x+w-12,left?'left':'right','400 30px "Dela Gothic One",sans-serif');
+  tx(`${who}　${HANDS[f.hand].name}${bf?'　'+bf:''}`,left?x+96:x+w-96,left?'left':'right','800 19px "M PLUS Rounded 1c",sans-serif');
+  cx.restore();
+}
+function hudCenter(t,sub){cx.save();cx.fillStyle='#14161b';cx.beginPath();cx.roundRect(W/2-88,-10,176,56,12);cx.fill();
+  cx.textAlign='center';cx.fillStyle='#fff';cx.font='400 26px "Dela Gothic One",sans-serif';cx.fillText(t,W/2,27);
+  cx.font='800 12px "M PLUS Rounded 1c",sans-serif';cx.fillStyle='#cfd3da';cx.fillText(sub,W/2,41,168);cx.restore()}
 function drawHUD(){
   if(!P1)return;
-  const bar=(f,x,al)=>{cx.fillStyle='#2a2e37';cx.fillRect(x,8,420,14);cx.fillStyle=f.color;const w=420*f.hp/TUNE.hp;cx.fillRect(al?x+420-w:x,8,w,14);
-    const bf=[f.buf.spd>0?'速':'',f.buf.pow>0?'攻':'',f.buf.bar>0?'盾':'',f.ult?'必殺OK':''].filter(Boolean).join(' ');
-    cx.fillStyle='#fff';cx.font='800 13px "M PLUS Rounded 1c"';cx.textAlign=al?'right':'left';cx.fillText(`${f===P1?'あなた':state==='test'?'ダミー':'CPU'}　${HANDS[f.hand].name}　${f.hp}　${bf}`,al?x+414:x+6,20)};
-  bar(P1,40,false);bar(P2,W-460,true);
-  cx.textAlign='center';cx.font='400 18px "Dela Gothic One",sans-serif';cx.fillStyle='#fff';cx.fillText(state==='test'?'TEST':`${score[0]} − ${score[1]}`,W/2,20);
-  cx.font='800 12px "M PLUS Rounded 1c"';cx.fillStyle='#cfd3da';cx.fillText(curStage.name,W/2,M+14);
+  const tr=!!tuto.on;
+  hpBar(P1,true,'あなた');hpBar(P2,false,state==='test'||tr?'ダミー':'CPU');
+  hudCenter(state==='test'?'TEST':tr?'練習':`${score[0]} − ${score[1]}`,curStage.name);
 }
 function frame(dt){
   let sdt=dt*timeScale;if(hs>0){hs-=dt;sdt=0}
@@ -892,13 +951,14 @@ function frame(dt){
     updProjs(sdt);if(state==='fight'){updItems(sdt)}updUlts(sdt);
     if(state==='ko'){koT-=dt;if(koT<=0)afterKO()}
   }else if(state==='pick'){pickT-=dt;$('pickT').textContent=Math.ceil(Math.max(0,pickT));if(pickT<=0)choose(ORDER[Math.floor(Math.random()*3)])}
+  else if(state==='tuto')tutoStep(sdt);
   else if(DEV&&state==='test')devStep(sdt);
   for(const p of parts){p.x+=p.vx*sdt;p.y+=p.vy*sdt;p.vx*=.92;p.vy*=.92;p.life-=sdt}parts=parts.filter(p=>p.life>0);
   for(const t of texts){t.y-=40*sdt;t.life-=sdt}texts=texts.filter(t=>t.life>0);
   shake*=Math.exp(-10*dt);
   cx.save();if(shake>.5)cx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
   if(state==='edit')edDraw();else drawArena();
-  if(P1){for(const it of items)drawItem(it);for(const u of ults)drawUlt(u,false);for(const p of projs)drawProj(p);drawFighter(P1);drawFighter(P2);drawDomeTop();for(const u of ults)drawUlt(u,true);if(touchMode)drawTouchAim()}
+  if(P1){for(const it of items)drawItem(it);for(const u of ults)drawUlt(u,false);for(const p of projs)drawProj(p);drawFighter(P1);drawFighter(P2);drawDomeTop();for(const u of ults)drawUlt(u,true);if(touchMode)drawTouchAim();if(state==='tuto')drawTuto()}
   if(DEV&&state==='test'&&dev.box)devBoxes();
   for(const r of rings){r.life-=dt;r.r+=260*dt;cx.globalAlpha=Math.max(0,r.life*3);cx.strokeStyle=r.col;cx.lineWidth=4;cx.beginPath();cx.arc(r.x,r.y,r.r,0,7);cx.stroke()}cx.globalAlpha=1;for(let i=rings.length-1;i>=0;i--)if(rings[i].life<=0)rings.splice(i,1);
   for(const p of parts){cx.globalAlpha=Math.min(1,p.life*3);cx.fillStyle=p.col;cx.fillRect(p.x-3,p.y-3,6,6)}cx.globalAlpha=1;
@@ -906,8 +966,99 @@ function frame(dt){
   cx.restore();
   if(state!=='title')drawHUD();
   if(touchMode)touchFrame();
+  tutoUI();
   if(DEV&&state==='test')devPanel();
 }
+
+/* ==================== チュートリアル ====================
+   ダミー相手に、移動 → 3つの手の近接・遠距離 → ガード（ふつう → 有利な相性3つ）を1つずつ試す。
+   goals の ev は tutoEv() に届く合図の名前（by は起こした人：1=自分）。n はくり返す回数。
+   shoot=true の回はダミーが遠距離を撃ってくる。why がある回は、説明を読んで「つぎへ」を押すまで進まない。 */
+const TUTO_STAGE={name:'チュートリアル',builtin:true,spawns:[{x:430,y:450},{x:850,y:450}],rects:[]};
+const pct=()=>Math.round(TUNE.guardMul*10);
+const TUTO=[
+  {t:'動いてみよう',me:'gu',foe:'gu',ic:'wasd',pc:'<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> で黄色い丸まで歩こう',sp:'画面の左側をなぞって、黄色い丸まで歩こう',
+    goals:[{ev:'mark',l:'丸に入る',n:2}],marks:[{x:640,y:590},{x:330,y:330}]},
+  {t:'グーの近接：重い一撃',me:'gu',foe:'gu',ic:'l',b:'tMel',pc:'ダミーに近づいて <b>左クリック</b>',sp:'ダミーに近づいて <b>「近」</b> をタップ',sub:'出るまで遅いけど、とても痛い。',goals:[{ev:'mel',l:'殴って当てる',n:1}]},
+  {t:'グーの遠距離：石を投げる',me:'gu',foe:'gu',ic:'r',b:'tRng',pc:'ダミーを狙って <b>右クリック</b>',sp:'<b>「遠」</b> をタップ（引っぱると狙える）',sub:'石がないときに押すと、掘って補充（その間は動けない）。',
+    goals:[{ev:'rng',l:'石を当てる',n:1},{ev:'dig',l:'掘って補充する',n:1}]},
+  {t:'チョキの近接：素早い連撃',me:'choki',foe:'gu',ic:'l',b:'tMel',pc:'ダミーに近づいて <b>左クリック</b> を連打',sp:'ダミーに近づいて <b>「近」</b> を連打',sub:'1発は軽いけど、すぐ次が出せる。',goals:[{ev:'mel',l:'当てる',n:3}]},
+  {t:'チョキの遠距離：刃を投げる',me:'choki',foe:'gu',ic:'r',b:'tRng',pc:'ダミーを狙って <b>右クリック</b>',sp:'<b>「遠」</b> をタップ（引っぱると狙える）',sub:'投げた刃は地面に落ちる。上を歩けば拾って、また投げられる。',
+    goals:[{ev:'rng',l:'刃を当てる',n:1},{ev:'pick',l:'落ちた刃を拾う',n:1}]},
+  {t:'パーの近接：広いビンタ',me:'pa',foe:'gu',ic:'l',b:'tMel',pc:'ダミーに近づいて <b>左クリック</b>',sp:'ダミーに近づいて <b>「近」</b> をタップ',sub:'横に広いから、少しずれても当たる。',goals:[{ev:'mel',l:'当てる',n:1}]},
+  {t:'パーの遠距離：紙をあやつる',me:'pa',foe:'gu',ic:'r',b:'tRng',pc:'<b>右クリックを押したまま</b>、マウスで紙を曲げよう',sp:'<b>「遠」を押したまま</b>、当たるまで待とう（引っぱると曲がる）',sub:'あやつっている間は動けない。',goals:[{ev:'rng',l:'紙を当てる',n:1}]},
+  {t:'ガード：ダメージを減らす',me:'gu',foe:'gu',ic:'m',b:'tGrd',shoot:true,pc:'石が来る前から <kbd>Space</kbd>（かホイールクリック）を <b>押しっぱなし</b>',sp:'石が来る前から <b>「ガード」を押しっぱなし</b>',sub:'タイミングを合わせなくて大丈夫。',
+    goals:[{ev:'guarded',l:'石をガードする',n:1}],get why(){const d=HANDS.gu.rng.dmg;return `ダメージが ${d} → ${Math.max(1,Math.round(d*TUNE.guardMul))} に減った！ ガードはどんな攻撃も${pct()}割まで減らす。`}},
+  {t:'有利なガード①　グー 対 チョキ',me:'gu',foe:'choki',ic:'m',b:'tGrd',shoot:true,pc:'<kbd>Space</kbd> を押しっぱなしで、チョキの刃をガード',sp:'<b>「ガード」</b> を押しっぱなしで、チョキの刃をガード',sub:'相性がいい手でガードすると、すごいことが起きる。',
+    goals:[{ev:'counter',l:'刃をくだく',n:1}],get why(){return `ダメージ0で刃をくだいた！ 相手の刃は ${nAmmo('choki')}本 → ${P2?P2.maxAmmo:nAmmo('choki')-1}本。全部くだけば、このラウンドはもう投げてこない。`}},
+  {t:'有利なガード②　チョキ 対 パー',me:'choki',foe:'pa',ic:'m',b:'tGrd',shoot:true,pc:'<kbd>Space</kbd> を押しっぱなしで、パーの紙をガード',sp:'<b>「ガード」</b> を押しっぱなしで、パーの紙をガード',sub:'紙は追いかけてくるから、逃げるよりガード。',
+    goals:[{ev:'counter',l:'紙を切る',n:1}],why:'ダメージ0で紙を切った！ 1回切るだけで、相手はこのラウンドもう紙を使えない。'},
+  {t:'有利なガード③　パー 対 グー',me:'pa',foe:'gu',ic:'m',b:'tGrd',shoot:true,pc:'<kbd>Space</kbd> を押しっぱなしで、グーの石をガード',sp:'<b>「ガード」</b> を押しっぱなしで、グーの石をガード',sub:'石がどこへ行くか見てみよう。',
+    goals:[{ev:'counter',l:'石をはね返す',n:1}],why:'ダメージ0で石をはね返した！ 投げた相手のほうがダメージを受ける。'}
+];
+const tuto={on:false,i:0,got:[],done:false,t:0,sh:0,mk:0,miss:false,key:''};
+const TU_SHOT=2.4,TU_WARN=1.1;   // ダミーが撃つ間隔と、撃つ前の予告の長さ（秒）
+function startTuto(){initAudio();tryFull();score=[0,0];timeScale=1;hs=0;tuto.on=true;state='tuto';show(null);$('banner').style.display='none';mouse.lP=mouse.rP=false;tutoSet(0)}
+function tutoSet(i){
+  const S=TUTO[i];Object.assign(tuto,{i,got:S.goals.map(()=>0),done:false,t:0,sh:0,mk:0,miss:false});
+  curStage=TUTO_STAGE;resetWalls();clearWorld();
+  P1=fighter(spawn(0).x,spawn(0).y,'#e8343a',S.me,false);P2=fighter(spawn(1).x,spawn(1).y,'#2f6bff',S.foe,true);
+}
+function tutoGo(d){const i=tuto.i+d;if(i<0)return;if(i<TUTO.length)return tutoSet(i);
+  state='end';sfx('win');show('ovTuto')}
+function tutoEv(ev,f){
+  if(state!=='tuto'||tuto.done)return;const S=TUTO[tuto.i];
+  if(f!==P1){if(S.shoot&&ev==='rng')tuto.miss=true;return}
+  const k=S.goals.findIndex(g=>g.ev===ev);if(k<0||tuto.got[k]>=S.goals[k].n)return;
+  tuto.got[k]++;tuto.miss=false;sfx('pick');
+  if(S.goals.every((g,j)=>tuto.got[j]>=g.n)){tuto.done=true;tuto.t=0;sfx('item')}
+}
+function tutoFoe(){ // ダミーの動き：吹っ飛ばされたら元の場所へ戻る。shoot の回は一定間隔で撃つ
+  const S=TUTO[tuto.i],h=spawn(1),i={mx:0,my:0,ax:P1.x,ay:P1.y,melee:false,ranged:false,rangedHeld:true,guard:false};
+  const d=dist(P1,P2);
+  if(S.shoot&&d>480){i.mx=P1.x-P2.x;i.my=P1.y-P2.y}   // 遠すぎると刃が届かないので寄る
+  else if(!S.shoot&&dist(P2,h)>8&&d>P1.r+P2.r+12){i.mx=h.x-P2.x;i.my=h.y-P2.y}
+  if(S.shoot&&tuto.sh>=TU_SHOT&&!P2.act&&P2.stun<=0&&P2.rcd<=0){
+    if(!tuto.done){projs=projs.filter(p=>p.owner!==P2);P2.ammo=P2.maxAmmo;i.ranged=true;tuto.sh=0}
+    else if(P2.ban){i.ranged=true;tuto.sh=0}}   // 紙を切られたあとは、撃とうとしても出ないところを見せる
+  return i;
+}
+function tutoStep(dt){
+  const S=TUTO[tuto.i];tuto.t+=dt;if(S.shoot&&!P2.act)tuto.sh+=dt;
+  updFighter(P1,humanInput(),P2,dt);updFighter(P2,tutoFoe(),P1,dt);separate();updProjs(dt);
+  if(S.marks&&!tuto.done){const m=S.marks[tuto.mk];if(m&&dist(P1,m)<44){tuto.mk++;burst(m.x,m.y,'#ffd23f',14);tutoEv('mark',P1)}}
+  if(tuto.done&&!S.why&&tuto.t>1.5)tutoGo(1);
+}
+function drawTuto(){ // 目印：行き先の丸、攻撃する相手の矢印、撃ってくる前の予告
+  const S=TUTO[tuto.i],t=performance.now()/1000;if(tuto.done)return;
+  const say=(s,x,y,c)=>{cx.font='400 20px "Dela Gothic One",sans-serif';cx.textAlign='center';cx.lineJoin='round';cx.lineWidth=5;cx.strokeStyle='#14161b';cx.strokeText(s,x,y);cx.fillStyle=c;cx.fillText(s,x,y)};
+  cx.save();
+  if(S.marks){const m=S.marks[tuto.mk];if(m){cx.fillStyle='#ffd23f66';cx.strokeStyle='#e0a800';cx.lineWidth=5;cx.beginPath();cx.arc(m.x,m.y,40+Math.sin(t*5)*4,0,7);cx.fill();cx.stroke();say('ここへ',m.x,m.y+7,'#fff')}}
+  else if(!S.shoot){const y=P2.y-P2.r-26+Math.sin(t*6)*5;cx.fillStyle='#ffd23f';cx.strokeStyle='#14161b';cx.lineWidth=3;cx.beginPath();cx.moveTo(P2.x-15,y-18);cx.lineTo(P2.x+15,y-18);cx.lineTo(P2.x,y);cx.closePath();cx.fill();cx.stroke()}
+  else{const k=(tuto.sh-(TU_SHOT-TU_WARN))/TU_WARN;
+    if(k>0&&!P2.act){cx.strokeStyle='#e8343a';cx.lineWidth=6;cx.beginPath();cx.arc(P2.x,P2.y,P2.r+14+60*(1-Math.min(1,k)),0,7);cx.stroke();say('くるよ！',P2.x,P2.y-62,'#ff8a8a')}
+    if(!P1.guard&&(k>0||projs.some(p=>p.owner===P2&&!p.stuck)))say('ガード！',P1.x,P1.y-52,'#ffd23f')}
+  cx.restore();
+}
+const mouseSvg=b=>`<svg viewBox="0 0 40 56"><rect x="2" y="2" width="36" height="52" rx="18" fill="#2a2e37" stroke="#f2f3f5" stroke-width="3"/><path d="M${b==='r'?'20 3.5h2a14.5 14.5 0 0 1 14.5 14.5V24H20z':'20 3.5h-2A14.5 14.5 0 0 0 3.5 18V24H20z'}" fill="${b==='m'?'none':'#ffd23f'}"/><path d="M20 3v21M3 24h34" stroke="#f2f3f5" stroke-width="2.5"/><rect x="16" y="9" width="8" height="12" rx="4" fill="${b==='m'?'#ffd23f':'#14161b'}" stroke="#f2f3f5" stroke-width="2"/></svg>`;
+const wasdSvg='<svg viewBox="0 0 62 42">'+[['W',22,1],['A',1,22],['S',22,22],['D',43,22]].map(([c,x,y])=>`<rect x="${x}" y="${y}" width="18" height="18" rx="4" fill="#ffd23f"/><text x="${x+9}" y="${y+14}" text-anchor="middle" font-size="13" font-weight="800" fill="#14161b">${c}</text>`).join('')+'</svg>';
+function tutoUI(){ // 説明パネルの中身。変わったときだけ書きかえる
+  const on=state==='tuto',key=on?[tuto.i,tuto.got,tuto.done,tuto.miss,touchMode].join():'';if(key===tuto.key)return;tuto.key=key;
+  $('tuto').hidden=!on;const S=on?TUTO[tuto.i]:null;
+  for(const id of ['tMel','tRng','tGrd'])$(id).classList.toggle('hintb',on&&!tuto.done&&S.b===id);
+  if(!on)return;
+  $('tpBox').classList.toggle('ok',tuto.done);
+  $('tpIc').hidden=touchMode;$('tpIc').innerHTML=touchMode?'':S.ic==='wasd'?wasdSvg:mouseSvg(S.ic);
+  $('tpH').innerHTML=`<small>${tuto.i+1} / ${TUTO.length}</small>${tuto.done?'できた！':S.t}`;
+  $('tpT').innerHTML=tuto.done?(S.why||S.t):touchMode?S.sp:S.pc;
+  $('tpS').textContent=tuto.done?'':tuto.miss?'当たっちゃった！ 「くるよ！」が出たら、もう押しておこう。':S.sub||'';
+  $('tpG').innerHTML=S.goals.map((g,j)=>{const d=tuto.got[j]>=g.n;return `<span class="${d?'d':''}">${d?'✓':'○'} ${g.l}${g.n>1?` ${tuto.got[j]}/${g.n}`:''}</span>`}).join('');
+  $('tpNext').hidden=!(tuto.done&&S.why);$('tpNext').textContent=touchMode?'つぎへ':'つぎへ（Enter）';
+  $('tpSkip').hidden=tuto.done;$('tpBack').hidden=tuto.i===0;
+}
+for(const [id,fn] of [['tutoBtn',startTuto],['tuAgain',startTuto],['tpNext',()=>tutoGo(1)],['tpSkip',()=>tutoGo(1)],['tpBack',()=>tutoGo(-1)],['tuPlay',()=>{initAudio();tryFull();startMatch()}],['tuTitle',()=>toTitle()]])
+  $(id).onclick=()=>{$(id).blur();fn()};   // blur: ボタンに残ったままだと、ガードの Space で押されてしまう
+/* ==================== チュートリアル ここまで ==================== */
 
 /* ==================== DEV ONLY ここから（完成版では削除してOK） ====================
    テストステージ：ダミー相手に技を試す。キー操作は画面左下に表示。 */
@@ -1170,7 +1321,7 @@ function edDraw(){
 titleStages();
 /* ==================== ステージエディタ ここまで ==================== */
 
-const GL='回速攻盾必殺技右クリックで発動ガード反射粉砕切った回避相殺石ゲット刃残り本紙が使えなくなったもう戻収掘っている操縦中あなたグーチョキパースピードアップ攻撃バリア復OK0123456789−！…ステージ標準エディタ一方通行加速床ドーム→↓←↑壁小大横長縦自由サイズつかむ消すテストダミーTEST落石直線砲';
+const GL='練習ここへ来てくるよねらうKOなので回復回速攻盾必殺技右クリックで発動ガード反射粉砕切った回避相殺石ゲット刃残り本紙が使えなくなったもう戻収掘っている操縦中あなたグーチョキパースピードアップ攻撃バリア復OK0123456789−！…ステージ標準エディタ一方通行加速床ドーム→↓←↑壁小大横長縦自由サイズつかむ消すテストダミーTEST落石直線砲';
 try{document.fonts.load('800 22px "M PLUS Rounded 1c"',GL);document.fonts.load('400 22px "Dela Gothic One"',GL);document.fonts.load('400 18px "Dela Gothic One"','0123456789−')}catch(e){}
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;frame(dt);requestAnimationFrame(loop)}
@@ -1198,7 +1349,7 @@ const isHost=()=>net.role==='host'&&net.ok,isGuest=()=>net.role==='guest'&&net.o
 #ovNet input:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 #netMsg{min-height:1.6em;font-weight:800;color:#ffd23f}
 #netMsg.bad{color:#ff8a8a}`;document.head.appendChild(css)}
-{const row=$('startBtn').parentNode,b=document.createElement('button');b.id='onlineBtn';b.textContent='オンライン対戦（合言葉）';b.className='ghost';row.insertBefore(b,$('startBtn').nextSibling);
+{const row=$('startBtn').parentNode,b=document.createElement('button');b.id='onlineBtn';b.textContent='オンライン対戦（合言葉）';b.className='ghost';row.insertBefore(b,$('tutoBtn').nextSibling);
  const ov=document.createElement('div');ov.className='ov';ov.id='ovNet';ov.innerHTML=`<div>
   <h2>オンライン対戦</h2>
   <p>2人で同じ「合言葉」を入れて「つなぐ」を押すと対戦が始まります。</p>
@@ -1437,12 +1588,8 @@ drawHUD=function(){
   if(!P1)return;
   // ゲストは P1/P2 が入れ替わった状態で呼ばれる（左＝自分）
   const me=P1,foe=P2,mi=myIdx();
-  const bar=(f,x,al,who)=>{cx.fillStyle='#2a2e37';cx.fillRect(x,8,420,14);cx.fillStyle=f.color;const w=420*Math.max(0,f.hp)/TUNE.hp;cx.fillRect(al?x+420-w:x,8,w,14);
-    const bf=[f.buf.spd>0?'速':'',f.buf.pow>0?'攻':'',f.buf.bar>0?'盾':'',f.ult?'必殺OK':''].filter(Boolean).join(' ');
-    cx.fillStyle='#fff';cx.font='800 13px "M PLUS Rounded 1c"';cx.textAlign=al?'right':'left';cx.fillText(`${who}　${HANDS[f.hand].name}　${Math.round(f.hp)}　${bf}`,al?x+414:x+6,20)};
-  bar(me,40,false,'あなた');bar(foe,W-460,true,'相手');
-  cx.textAlign='center';cx.font='400 18px "Dela Gothic One",sans-serif';cx.fillStyle='#fff';cx.fillText(`${score[mi]} − ${score[1-mi]}`,W/2,20);
-  cx.font='800 12px "M PLUS Rounded 1c"';cx.fillStyle='#cfd3da';cx.fillText(curStage.name+'　オンライン',W/2,M+14);
+  hpBar(me,true,'あなた');hpBar(foe,false,'相手');
+  hudCenter(`${score[mi]} − ${score[1-mi]}`,curStage.name+'　オンライン');
 };
 $('toTitle').onclick=()=>toTitle();
 window.__net=net;
