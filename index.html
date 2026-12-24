@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>RPS REVERSE</title>
 <meta name="claude:search" content="RPS REVERSE（アールピーエス リバース）。見下ろし型の2Dじゃんけん対戦アクションゲーム。グー・チョキ・パーの手を選び、WASDとマウス、またはスマホのタッチ操作（仮想スティックとボタン）でCPUと戦う。壁や木箱を置いて自分でステージを作れるエディタと、技を試せるテストステージ付き。アーケード風の暗い筐体に明るいアリーナ。">
+<!-- ホーム画面に追加して開くと、ブラウザの枠なしで遊べるようにする（iPhoneはこれが唯一の全画面の方法） -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="RPS REVERSE">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#14161b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
 <style>
@@ -107,8 +115,8 @@ body.touch #touchUI{display:block}body.touch.editing #touchUI{display:none}
   body.touch header,body.touch .help{display:none}
   body.touch .cab{padding:0;max-width:none}
   body.touch .screen{width:min(100vw,calc(100vh*16/9));width:min(100vw,calc(100dvh*16/9));border-radius:0;box-shadow:none}
-  body.touch.editing .cab{display:flex;height:100vh;height:100dvh}
-  body.touch.editing .screen{width:min(calc(100vw - 190px),calc(100vh*16/9));width:min(calc(100vw - 190px),calc(100dvh*16/9));margin:0;flex:none;align-self:center}
+  body.touch.editing .cab{padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px);display:flex;height:100vh;height:100dvh}
+  body.touch.editing .screen{--edw:calc(100vw - 190px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));width:min(var(--edw),calc(100vh*16/9));width:min(var(--edw),calc(100dvh*16/9));margin:0;flex:none;align-self:center}
   body.touch.editing #edBar{flex:1;margin:0;border-radius:0;overflow-y:auto;align-content:start;padding:8px;gap:8px}
   body.touch.editing #edBar .edrow h4{width:100%}
 }
@@ -137,7 +145,16 @@ body.touch .tp{left:2%;transform:none;width:68%}
 body.full:not(.editing):not(.tuning){overflow:hidden}
 body.full:not(.editing):not(.tuning) .cab{position:fixed;inset:0;z-index:40;max-width:none;padding:0;display:grid;place-items:center;background:#0d0f14}
 body.full:not(.editing):not(.tuning) .screen{width:min(100vw,calc(100vh*16/9));width:min(100vw,calc(100dvh*16/9));margin:0;border-radius:0;box-shadow:none}
-body.touch.noFs .fullB{display:none}
+.fullT{display:none;position:absolute;left:10px;top:10px}body.touch .fullT{display:block}
+body.app .fullB{display:none}
+/* スマホで全画面にする方法の案内（iPhoneなど、ボタンで全画面にできない機種） */
+#fullGuide{display:none;position:fixed;inset:0;z-index:60;overflow:auto;background:#0d0f14f2;padding:16px;place-items:center}
+#fullGuide.on{display:grid}
+#fullGuide>div{max-width:560px;width:100%}
+#fullGuide h2{font:400 22px/1.3 "Dela Gothic One",sans-serif;margin:0 0 6px}
+#fullGuide p{margin:0 0 8px;font-size:14px;color:#cfd3da}
+#fullGuide ol{margin:0 0 12px;padding-left:1.5em;font-weight:800;font-size:15px}#fullGuide li{margin:4px 0}
+#fullGuide a{color:var(--y)}
 @media (max-height:520px){
   .ov h2{font-size:26px;margin-bottom:4px}.ov h2.bigLogo{font-size:40px}.ov p{margin:2px 0;font-size:13px}
   .step{margin:5px 0;gap:8px}.step b{font-size:24px}
@@ -164,7 +181,7 @@ body.touch.noFs .fullB{display:none}
   <div class="tx" aria-live="polite"><h3 id="tpH"></h3><p id="tpT"></p><p class="sub" id="tpS"></p><div class="gl" id="tpG"></div></div>
   <div class="bt"><button id="tpNext" hidden>つぎへ</button><button class="ghost" id="tpSkip">とばす</button><button class="ghost" id="tpBack">まえへ</button></div>
 </div></div>
-<div class="ov on" id="ovTitle" style="background:#0d0f14b3"><div>
+<div class="ov on" id="ovTitle" style="background:#0d0f14b3"><button class="ghost fullB fullT" aria-pressed="false">全画面にする</button><div>
   <h2 class="bigLogo" aria-label="RPS REVERSE"><span class="logo" aria-hidden="true"><b>RPS</b><em><i>R</i>EVERSE</em></span></h2>
   <p>手は試合前に「せーの」で決めたら、そのラウンド中は変えられない。</p>
   <p>不利な手でも、近づいて殴れば勝てる。</p>
@@ -172,7 +189,7 @@ body.touch.noFs .fullB{display:none}
   <div class="step"><span>先に</span><button class="ghost" id="winDn" aria-label="勝利数を減らす">－</button><b id="winN">3</b><button class="ghost" id="winUp" aria-label="勝利数を増やす">＋</button><span>本取ったら勝ち</span></div>
   <div class="step" id="stageRow"><span>ステージ</span><select id="stageSel" aria-label="ステージ"></select><button class="ghost" id="editBtn">ステージを作る</button></div>
   <div class="step" id="diffRow"><span>CPUの強さ</span><button class="ghost dif" data-d="0">よわい</button><button class="ghost dif" data-d="1">ふつう</button><button class="ghost dif" data-d="2">つよい</button></div>
-  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button id="startBtn">CPUと対戦する</button><button class="ghost" id="tutoBtn">チュートリアル</button><button class="ghost fullB" aria-pressed="false">全画面にする</button><button class="ghost" id="testBtn" hidden>テストステージ（開発用）</button><button class="ghost" id="tuneBtn" hidden>数値調整（開発用）</button></div>
+  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button id="startBtn">CPUと対戦する</button><button class="ghost" id="tutoBtn">チュートリアル</button><button class="ghost fullB pcOnly" aria-pressed="false">全画面にする</button><button class="ghost" id="testBtn" hidden>テストステージ（開発用）</button><button class="ghost" id="tuneBtn" hidden>数値調整（開発用）</button></div>
 </div></div>
 <div class="ov" id="ovPick" style="background:#0d0f14bf"><div>
   <h2 id="pickTitle">手を選んでください</h2>
@@ -239,7 +256,12 @@ body.touch.noFs .fullB{display:none}
 <li><b>一方通行</b>：矢印の向きにだけ通れる。弾も近接も逆向きには通らない　<b>加速床</b>：踏むたびに速くなる（最大3段、2.5秒）　<b>ドーム</b>：中と外のあいだでは攻撃が当たらない（弾は縁で消える）</li>
 <li><b>必</b> まれに出る必殺技。右クリックで発動。グー＝相手を追う赤い印に岩が落ちる「落石」、チョキ＝画面の端まで届く「直線砲」、パー＝周りに広がる衝撃波。赤い予告が出るので、相手は逃げるかガードできる</li></ul></section>
 </div>
-<div id="rotHint"><div>スマホを横向きにしてね<small>画面の向きのロックを外すと横にできます</small></div></div>
+<div id="rotHint"><div>スマホを横向きにしてね<small>画面の向きのロックを外すと横にできます</small><button class="ghost fullB" style="margin-top:18px" aria-pressed="false">全画面にする</button></div></div>
+<div id="fullGuide" role="dialog" aria-modal="true" aria-labelledby="fgTitle"><div>
+  <h2 id="fgTitle">全画面で遊ぶには</h2>
+  <div id="fgBody"></div>
+  <button id="fgClose">とじる</button>
+</div></div>
 <script>
 {
 /* ★ DEV=true のとき、タイトルに「テストステージ（開発用）」が出る。完成版では false にするだけで消える。
@@ -428,23 +450,46 @@ function drawTouchAim(){ // ボタンを引っぱっている間、狙ってい�
   cx.setLineDash([]);cx.fillStyle=cx.strokeStyle;cx.beginPath();cx.arc(P1.x+Math.cos(ang)*L,P1.y+Math.sin(ang)*L,7,0,7);cx.fill();cx.restore();
 }
 /* ---------- 全画面 ----------
-   ブラウザの全画面機能を使う。使えない所（埋め込み表示など）では、ページの中でゲーム画面だけを目一杯に広げる。 */
+   ブラウザの全画面機能を使う。使えない所（埋め込み表示など）では、ページの中でゲーム画面だけを目一杯に広げる。
+   iPhoneのブラウザにはページを全画面にする機能がない（iOS 26時点、iPadのみ対応）ので、ボタンで「ホーム画面に追加」の案内を出す。
+   ホーム画面から開いたとき（APP）は最初から枠なしなので、ボタンは出さない。 */
+const APP=touchMode&&(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches);
 const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
 const fsReq=document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen;
 let fullOffT=-1e9;
-const isFull=()=>document.body.classList.contains('full');
+const isFull=()=>!APP&&document.body.classList.contains('full');
 function markFull(on){if(isFull()&&!on)fullOffT=performance.now();document.body.classList.toggle('full',on);
   for(const b of document.querySelectorAll('.fullB')){b.textContent=on?'全画面をやめる':'全画面にする';b.setAttribute('aria-pressed',on)}}
-function setFull(on){
+const lockLandscape=()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(_){}};
+function setFull(on,onFail){ // onFail：スマホで全画面にできなかったとき（スマホの表示はもともと目一杯なので、ページ内で広げる意味がない）
+  if(APP)return;
   if(!on){markFull(false);if(fsEl())try{const q=(document.exitFullscreen||document.webkitExitFullscreen).call(document);if(q&&q.catch)q.catch(()=>{})}catch(_){}return}
+  const ng=()=>{if(touchMode){markFull(false);if(onFail)onFail()}};
+  if(!fsReq&&touchMode)return ng();
   markFull(true);
-  if(fsReq&&!fsEl())try{const q=fsReq.call(document.documentElement);if(q&&q.catch)q.catch(()=>{})}catch(_){}
+  if(fsReq&&!fsEl())try{const q=fsReq.call(document.documentElement);if(q&&q.then)q.then(()=>{if(touchMode)lockLandscape()},ng)}catch(_){ng()}
 }
-const toggleFull=()=>setFull(!isFull());
+const toggleFull=()=>setFull(!isFull(),fullGuide);
+/* 案内は開いているアプリで変える。LINEやGoogleなどのアプリの中で開いた画面では、ホーム画面に追加できないことがあるので、まずSafariで開き直してもらう。
+   LINEは openExternalBrowser=1 を付けたURLを外のブラウザで開く（LINE公式の仕様）。#full 付きで開くと、この案内が最初から出る。 */
+function fullGuide(){
+  const ua=navigator.userAgent,ios=/iPhone|iPod/.test(ua),line=/\bLine\//i.test(ua),inApp=line||/\bGSA\/|FBAN|FBAV|Instagram|Twitter/.test(ua)||!netHere;
+  const url=NET_HOME+'?openExternalBrowser=1#full',br=ios?'Safari':'Chrome';
+  const jump=line||!netHere?`<p><a href="${url}"${line?'':' target="_blank" rel="noopener"'}><b>${line?`${br}などのブラウザで開く`:'公開ページを開く'}</b></a></p>`:'';
+  const copy=`<p><button class="ghost" id="fgCopy">URLをコピー</button></p>`;
+  const add=`<ol><li>「共有」を押す（見つからないときは「…」の中）</li><li>「ホーム画面に追加」を選ぶ</li><li>「Webアプリとして開く」が出たらオンのまま「追加」</li><li>ホーム画面にできた「RPS REVERSE」から開く</li></ol>`;
+  $('fgBody').innerHTML=inApp?`<p>いまの画面では全画面にできません。${br}で開き直してください。</p>${jump}<p>${jump?'開かないときは、':'メニューの「Safariで開く」や「ブラウザで開く」を選ぶか、'}URLをコピーして${br}に貼ってください。開いたら「全画面にする」を押します。</p>${copy}`
+    :ios?`<p>iPhoneのブラウザはページを全画面にできないので、ホーム画面に追加して開きます。追加は最初の1回だけです。</p>${add}`
+    :`<p>このブラウザでは全画面にできませんでした。${br}で開いて、もう一度「全画面にする」を押してください。</p>${copy}`;
+  const c=$('fgCopy');if(c)c.onclick=()=>{const ng=()=>{c.textContent=url};try{navigator.clipboard.writeText(url).then(()=>{c.textContent='コピーしました'},ng)}catch(_){ng()}};
+  $('fullGuide').classList.add('on');$('fgClose').focus();
+}
+$('fgClose').onclick=()=>$('fullGuide').classList.remove('on');
 for(const n of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(n,()=>markFull(!!fsEl()));
-if(!fsReq)document.body.classList.add('noFs');
+if(APP){document.body.classList.add('app','full');   // 切り欠きのある機種でも端まで使う
+  document.querySelector('meta[name=viewport]').content+=',viewport-fit=cover'}
 for(const b of document.querySelectorAll('.fullB'))b.onclick=()=>{b.blur();initAudio();toggleFull()};
-function tryFull(){if(!touchMode)return;try{const d=document.documentElement,r=d.requestFullscreen||d.webkitRequestFullscreen;if(r&&!document.fullscreenElement){const q=r.call(d);const lk=()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(_){}};q&&q.then?q.then(lk,()=>{}):lk()}}catch(_){}}
+function tryFull(){if(touchMode&&fsReq&&!fsEl())setFull(true)}   // スマホは試合を始めるときに自動で全画面
 
 /* ---------- stages ----------
    ステージ = {name, spawns:[1P,2P], rects:[{x,y,w,h,hard}]}。hard=true が灰色の壁、false が木箱。
@@ -1342,6 +1387,7 @@ window.__game={get items(){return items},get ults(){return ults},set cpu(h){forc
 const NET_VER=1;
 const NET_HOME='https://dragon7070707s.github.io/janken-action/';   // オンライン対戦ができる公開ページ
 const netHere=/github\.io$|^localhost$|^127\./.test(location.hostname)||new URLSearchParams(location.search).has('net');
+if(location.hash==='#full'&&touchMode&&!APP&&!fsReq)fullGuide();
 /* 公開ページ（GitHub Pages）では開発用テストステージ・数値調整・ステージエディタを隠す（手元の版では今までどおり使える） */
 const PUBLIC_SITE=/github\.io$/.test(location.hostname)||new URLSearchParams(location.search).has('public');
 if(PUBLIC_SITE){const c=document.createElement('style');c.textContent='#testBtn,#editBtn,#tuneBtn{display:none!important}';document.head.appendChild(c)}
