@@ -411,7 +411,8 @@ function showStick(){const st=$('tStick'),s=tc.mv;if(!s){st.style.display='none'
 function atkBtn(el,kind){
   el.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();if(tc.atk)return;try{el.setPointerCapture(e.pointerId)}catch(_){}el.classList.add('on');
     tc.atk={id:e.pointerId,kind,ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY,pilot:false};
-    if(kind==='rng'&&P1&&P1.hand==='pa'&&!P1.ult){tc.atk.pilot=true;tc.rngP=true;tc.rngHeld=true}});
+    const me=isGuest()?P2:P1;   // オンラインで後から入った側は自分がP2
+    if(kind==='rng'&&me&&me.hand==='pa'&&!me.ult){tc.atk.pilot=true;tc.rngP=true;tc.rngHeld=true}});
   el.addEventListener('pointermove',e=>{const a=tc.atk;if(!a||a.id!==e.pointerId)return;a.x=e.clientX;a.y=e.clientY});
   const end=(e,cancel)=>{const a=tc.atk;if(!a||a.id!==e.pointerId)return;tc.atk=null;el.classList.remove('on');tc.rngHeld=false;
     if(!cancel&&!a.pilot)tc.fire={kind,a:aimOf(a),t:performance.now()}};
@@ -437,7 +438,8 @@ function touchInput(){
   return o;
 }
 function touchFrame(){ // ボタンの表示を状態に合わせる
-  const play=['fight','ko','reveal','test','tuto'].includes(state);if(play!==tc.play){tc.play=play;tUI.classList.toggle('play',play);if(!play){tc.mv=tc.atk=tc.fire=null;tc.guard=null;tc.rngHeld=false;showStick();for(const b of tUI.querySelectorAll('.tb'))b.classList.remove('on')}}
+  const play=['fight','ko','reveal','test','tuto','net'].includes(state);   // net＝オンラインで後から入った側の試合中
+  if(play!==tc.play){tc.play=play;tUI.classList.toggle('play',play);if(!play){tc.mv=tc.atk=tc.fire=null;tc.guard=null;tc.rngHeld=false;showStick();for(const b of tUI.querySelectorAll('.tb'))b.classList.remove('on')}}
   const ex=state!=='title'&&state!=='edit';if($('tExit').hidden===ex){$('tExit').hidden=!ex;$('tExit').textContent='タイトルへ';tc.exitT=0}
   if(!P1||!play)return;
   const f=P1,l=f.ult?'必殺':f.hand==='gu'?(f.ammo>0?'投げる':'掘る'):f.hand==='choki'?(f.maxAmmo<=0?'刃なし':`刃 ${f.ammo}`):(f.ban?'紙なし':'紙');
