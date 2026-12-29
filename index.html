@@ -90,7 +90,7 @@ details[open]{display:grid;gap:8px}
 /* ---------- スマホ（タッチ）操作 ---------- */
 canvas{touch-action:none}
 .ov{overflow:auto}
-.tOnly{display:none}body.touch .tOnly{display:block}body.touch .pcOnly{display:none}
+body.touch .pcOnly{display:none}
 #touchUI{position:absolute;inset:0;pointer-events:none;display:none;container-type:size;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body.touch #touchUI{display:block}body.touch.editing #touchUI{display:none}
 #touchUI .tz,#touchUI .tb{display:none}
@@ -183,9 +183,6 @@ body.app .fullB{display:none}
 </div></div>
 <div class="ov on" id="ovTitle" style="background:#0d0f14b3"><button class="ghost fullB fullT" aria-pressed="false">全画面にする</button><div>
   <h2 class="bigLogo" aria-label="RPS REVERSE"><span class="logo" aria-hidden="true"><b>RPS</b><em><i>R</i>EVERSE</em></span></h2>
-  <p>手は試合前に「せーの」で決めたら、そのラウンド中は変えられない。</p>
-  <p>不利な手でも、近づいて殴れば勝てる。</p>
-  <p class="tOnly" style="color:#ffd23f;font-weight:800">スマホ：左側をなぞって移動。右のボタンを引っぱって狙い、離すと攻撃（タップだけなら相手に向けて攻撃）</p>
   <div class="step"><span>先に</span><button class="ghost" id="winDn" aria-label="勝利数を減らす">－</button><b id="winN">3</b><button class="ghost" id="winUp" aria-label="勝利数を増やす">＋</button><span>本取ったら勝ち</span></div>
   <div class="step" id="stageRow"><span>ステージ</span><select id="stageSel" aria-label="ステージ"></select><button class="ghost" id="editBtn">ステージを作る</button></div>
   <div class="step" id="diffRow"><span>CPUの強さ</span><button class="ghost dif" data-d="0">よわい</button><button class="ghost dif" data-d="1">ふつう</button><button class="ghost dif" data-d="2">つよい</button></div>
@@ -193,6 +190,7 @@ body.app .fullB{display:none}
 </div></div>
 <div class="ov" id="ovPick" style="background:#0d0f14bf"><div>
   <h2 id="pickTitle">手を選んでください</h2>
+  <p style="font-weight:800">選んだ手は、このラウンドが終わるまで変えられない。</p>
   <p id="pickSub">相手はもう選んでいます。<kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> でも選べます。残り <b id="pickT">10</b> 秒</p>
   <p id="pickStage" style="color:#ffd23f;font-weight:800"></p>
   <div class="cards" id="cards"></div>
@@ -205,7 +203,8 @@ body.app .fullB{display:none}
   <h2 style="color:#ffd23f">練習おわり！</h2>
   <p>遠距離がきたらガード。手の相性がいいと、こうなる。</p>
   <ul class="sumup"><li>グーのガード → チョキの刃をくだく</li><li>チョキのガード → パーの紙を切る</li><li>パーのガード → グーの石をはね返す</li></ul>
-  <p>不利な手のときは、近づいて殴れ！</p>
+  <p>不利な手のときは、ガードの隙を撃て！<br>近づいて殴り、少し離れて不意に撃つのがコツ。</p>
+  <p>光る「必」を見つけたら、すぐ拾おう。必殺技が1回使える。</p>
   <div style="display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap"><button id="tuPlay">CPUと対戦する</button><button class="ghost" id="tuAgain">もう一度練習する</button><button class="ghost" id="tuTitle">タイトルへ</button></div>
 </div></div>
 </div>
@@ -701,6 +700,8 @@ function startUlt(f){
 function ultEnd(u){const U=HANDS.choki.ult,f=u.f;let len=3000;  // ビームの長さ（壁を貫かないときは最初の灰色の壁まで）
   if(!U.pierce)for(let l=f.r;l<3000;l+=6){const x=f.x+Math.cos(u.a)*l,y=f.y+Math.sin(u.a)*l;if(!inArena(x,y,0)||walls.some(w=>w.hard&&!w.dead&&inRect(x,y,w))){len=l;break}}
   return len}
+function ultHit(f,t,U,c,s){const g=t.guard;hurt(t,U.dmg,c*U.kb,s*U.kb,f);tutoEv(g?'ultSafe':'ultHit',g?t:f)}
+function ultMiss(t){popText(t.x,t.y-44,'回避！','#fff');tutoEv('ultSafe',t)}
 function updUlts(dt){
   const add=[];
   for(const u of ults){u.t+=dt;const U=HANDS[u.hand].ult,f=u.f,t=f===P1?P2:P1;
@@ -708,19 +709,19 @@ function updUlts(dt){
       if(u.ph==='chase'){const dx=t.x-u.x,dy=t.y-u.y,d=Math.hypot(dx,dy);if(d>1){const m=Math.min(d,U.chase*dt);u.x+=dx/d*m;u.y+=dy/d*m}if(u.t>=U.time){u.ph='lock';u.t=0}}
       else if(u.ph==='lock'&&u.t>=U.lock){u.ph='fall';u.t=0;shake=22;sfx('boom');hs=.08;burst(u.x,u.y,'#8a6a4a',30,380);
         for(const w of walls)if(!w.hard&&!w.dead&&near(u.x,u.y,w).d<U.r)hitWall(w,99);
-        if(!t.dead&&Math.hypot(t.x-u.x,t.y-u.y)<U.r+t.r*.5&&sameZone(f,t)){const a=Math.atan2(t.y-u.y,t.x-u.x);hurt(t,U.dmg,Math.cos(a)*U.kb,Math.sin(a)*U.kb,f)}else popText(t.x,t.y-44,'回避！','#fff');
+        if(!t.dead&&Math.hypot(t.x-u.x,t.y-u.y)<U.r+t.r*.5&&sameZone(f,t)){const a=Math.atan2(t.y-u.y,t.x-u.x);ultHit(f,t,U,Math.cos(a),Math.sin(a))}else ultMiss(t);
         u.k++;if(u.k<U.n&&!t.dead)add.push({f,hand:'gu',x:t.x,y:t.y,t:0,ph:'chase',k:u.k})}
       else if(u.ph==='fall'&&u.t>.5)u.done=true;
     }else if(u.hand==='choki'){
       if(!u.fired&&u.t>=U.wind){u.fired=true;u.t=0;u.x=f.x;u.y=f.y;u.len=ultEnd(u);shake=18;sfx('boom');hs=.06;
         const c=Math.cos(u.a),sn2=Math.sin(u.a),along=p=>(p.x-u.x)*c+(p.y-u.y)*sn2,perp=p=>Math.abs(-(p.x-u.x)*sn2+(p.y-u.y)*c);
         for(const w of walls)if(!w.hard&&!w.dead){const q={x:w.x+w.w/2,y:w.y+w.h/2};if(along(q)>0&&along(q)<u.len&&perp(q)<U.w/2+Math.max(w.w,w.h)/2)hitWall(w,99)}
-        if(!t.dead&&along(t)>0&&along(t)<u.len+t.r&&perp(t)<U.w/2+t.r&&sameZone(f,t))hurt(t,U.dmg,c*U.kb,sn2*U.kb,f);else popText(t.x,t.y-44,'回避！','#fff')}
+        if(!t.dead&&along(t)>0&&along(t)<u.len+t.r&&perp(t)<U.w/2+t.r&&sameZone(f,t))ultHit(f,t,U,c,sn2);else ultMiss(t)}
       else if(u.fired&&u.t>.35)u.done=true;
     }else{
       if(u.t>=U.wind&&!u.hit){u.hit=true;shake=22;sfx('boom');hs=.1;
         for(const w of walls)if(!w.hard&&!w.dead&&Math.hypot(w.x+w.w/2-u.x,w.y+w.h/2-u.y)<U.r+20)hitWall(w,99);
-        if(Math.hypot(t.x-u.x,t.y-u.y)<U.r+t.r&&sameZone(f,t)){const a=Math.atan2(t.y-u.y,t.x-u.x);hurt(t,U.dmg,Math.cos(a)*U.kb,Math.sin(a)*U.kb,f)}else popText(t.x,t.y-44,'回避！','#fff')}
+        if(Math.hypot(t.x-u.x,t.y-u.y)<U.r+t.r&&sameZone(f,t)){const a=Math.atan2(t.y-u.y,t.x-u.x);ultHit(f,t,U,Math.cos(a),Math.sin(a))}else ultMiss(t)}
       if(u.t>U.wind+.45)u.done=true;
     }}
   ults=ults.filter(u=>!u.done).concat(add);
@@ -740,11 +741,11 @@ function spawnItem(k,x,y){
     if(dist({x,y},P1)>160&&dist({x,y},P2)>160&&!wallAt(x,y,30)){items.push({k,x,y,life:12,t:0});return}}
 }
 function updItems(dt){
-  if(state!=='test'){itemT-=dt;if(itemT<=0){itemT=6+Math.random()*4;if(items.length<3)spawnItem()}}
+  if(state!=='test'&&state!=='tuto'){itemT-=dt;if(itemT<=0){itemT=6+Math.random()*4;if(items.length<3)spawnItem()}}
   for(const it of items){it.life-=dt;it.t+=dt;
-    for(const f of [P1,P2]){if(f.dead||it.life<=0||dist(it,f)>f.r+18)continue;it.life=0;const I=ITEMS[it.k];
+    for(const f of [P1,P2]){if(f.dead||it.life<=0||dist(it,f)>f.r+18||(state==='tuto'&&f!==P1))continue;it.life=0;const I=ITEMS[it.k];
       if(it.k==='heal')f.hp=Math.min(TUNE.hp,f.hp+TUNE.heal);else if(it.k==='ult')f.ult=true;else f.buf[it.k]=it.k==='spd'?5:6;
-      popText(f.x,f.y-48,it.k==='ult'?'必殺技！ 右クリックで発動':I.name,I.c);burst(it.x,it.y,I.c,14);sfx('item')}}
+      popText(f.x,f.y-(it.k==='ult'?76:48),it.k==='ult'?'必殺技ゲット！':I.name,I.c);burst(it.x,it.y,I.c,14);sfx('item');tutoEv(it.k==='ult'?'getUlt':'item',f)}}
   items=items.filter(it=>it.life>0);
 }
 /* ---------- CPU ---------- */
@@ -815,7 +816,7 @@ function choose(h){
   banner('じゃん けん…','#fff');sfx('jan');setTimeout(()=>sfx('ken'),330);
   setTimeout(()=>sfx('pon'),700);
   setTimeout(()=>banner(`ぽん！　${HANDS[h].name} 対 ${HANDS[cpuPick].name}`,'#ffd23f'),700);
-  setTimeout(()=>banner(r==='不利'?'不利な手…近づいて殴れ！':r==='有利'?'有利な手！':'あいこ！','#fff'),1700);
+  setTimeout(()=>banner(r==='不利'?'不利な手…隙を撃て！':r==='有利'?'有利な手！':'あいこ！','#fff'),1700);
   setTimeout(()=>{if(state!=='reveal')return;banner('ファイト！','#ffd23f',700);state='fight';sfx('fight')},2600);
 }
 function ko(f){
@@ -911,6 +912,8 @@ function drawFighter(f){
   const label=t=>{cx.fillStyle='#2a2e37';cx.font='800 14px "M PLUS Rounded 1c"';cx.textAlign='center';cx.fillText(t,f.x,f.y-f.r-18)};
   if(a&&a.kind==='dig'){cx.strokeStyle='#8a6a4a';cx.lineWidth=5;cx.beginPath();cx.arc(f.x,f.y,f.r+10,-Math.PI/2,-Math.PI/2+a.t/HANDS.gu.rng.dig*6.283);cx.stroke();label('掘っている…')}
   if(a&&a.kind==='pilot')label('操縦中');
+  if(f.ult&&f===P1&&!a&&!f.dead&&state!=='title'){const t=touchMode?'「遠」で必殺技！':'右クリックで必殺技！',y=f.y-f.r-24;
+    cx.font='400 20px "Dela Gothic One",sans-serif';cx.textAlign='center';cx.lineJoin='round';cx.lineWidth=5;cx.strokeStyle='#14161b';cx.strokeText(t,f.x,y);cx.fillStyle='#ffd23f';cx.fillText(t,f.x,y)}   // 自分だけに出す（オンラインの後から入った側も描画中は自分＝P1）
   const max=nAmmo(f.hand),by=f.y+f.r+14;
   const X=(x,y)=>{cx.strokeStyle='#e8343a';cx.lineWidth=2.5;cx.beginPath();cx.moveTo(x-5,y-5);cx.lineTo(x+5,y+5);cx.moveTo(x+5,y-5);cx.lineTo(x-5,y+5);cx.stroke()};
   if(f.hand!=='pa')for(let i=0;i<max;i++){const x=f.x-(max-1)*7+i*14;if(i>=f.maxAmmo){X(x,by);continue}cx.fillStyle=i<f.ammo?'#2a2e37':'#2a2e3733';cx.beginPath();cx.arc(x,by,5,0,7);cx.fill()}
@@ -1024,9 +1027,11 @@ function frame(dt){
 }
 
 /* ==================== チュートリアル ====================
-   ダミー相手に、移動 → 3つの手の近接・遠距離 → ガード（ふつう → 有利な相性3つ）を1つずつ試す。
+   ダミー相手に、移動 → 3つの手の近接・遠距離 → ガード（ふつう → 有利な相性3つ）→ アイテム → 必殺技（3つの手 → よけ方）を1つずつ試す。
    goals の ev は tutoEv() に届く合図の名前（by は起こした人：1=自分）。n はくり返す回数。
-   shoot=true の回はダミーが遠距離を撃ってくる。why がある回は、説明を読んで「つぎへ」を押すまで進まない。 */
+   shoot=true の回はダミーが遠距離を撃ってくる。foeUlt=true の回はダミーがくり返し必殺技を使う。
+   items は最初に置くアイテム、ult=true の回は「必」を置く（外したらまた置く）。hp は自分の最初のHP。miss は失敗したときの助言。
+   why がある回は、説明を読んで「つぎへ」を押すまで進まない。 */
 const TUTO_STAGE={name:'チュートリアル',builtin:true,spawns:[{x:430,y:450},{x:850,y:450}],rects:[]};
 const pct=()=>Math.round(TUNE.guardMul*10);
 const TUTO=[
@@ -1047,21 +1052,34 @@ const TUTO=[
   {t:'有利なガード②　チョキ 対 パー',me:'choki',foe:'pa',ic:'m',b:'tGrd',shoot:true,pc:'<kbd>Space</kbd> を押しっぱなしで、パーの紙をガード',sp:'<b>「ガード」</b> を押しっぱなしで、パーの紙をガード',sub:'紙は追いかけてくるから、逃げるよりガード。',
     goals:[{ev:'counter',l:'紙を切る',n:1}],why:'ダメージ0で紙を切った！ 1回切るだけで、相手はこのラウンドもう紙を使えない。'},
   {t:'有利なガード③　パー 対 グー',me:'pa',foe:'gu',ic:'m',b:'tGrd',shoot:true,pc:'<kbd>Space</kbd> を押しっぱなしで、グーの石をガード',sp:'<b>「ガード」</b> を押しっぱなしで、グーの石をガード',sub:'石がどこへ行くか見てみよう。',
-    goals:[{ev:'counter',l:'石をはね返す',n:1}],why:'ダメージ0で石をはね返した！ 投げた相手のほうがダメージを受ける。'}
+    goals:[{ev:'counter',l:'石をはね返す',n:1}],why:'ダメージ0で石をはね返した！ 投げた相手のほうがダメージを受ける。'},
+  {t:'アイテム：拾うと有利になる',me:'gu',foe:'gu',ic:'wasd',hp:50,items:[['heal',250,400],['spd',430,590],['pow',610,400],['bar',670,590]],pc:'上を歩いて、4つとも拾ってみよう',sp:'上を歩いて、4つとも拾ってみよう',sub:'速・攻・盾の効果は5〜6秒で切れる。',
+    goals:[{ev:'item',l:'アイテムを拾う',n:4}],why:'試合中は、ときどきステージのどこかに出てくる。放っておくと消えるし、相手にも取られるから早い者勝ち！'},
+  {t:'グーの必殺技：落石',me:'gu',foe:'gu',ic:'r',b:'tRng',ult:true,pc:'<b>右クリック</b> で発動！',sp:'<b>「遠」</b> をタップで発動！',sub:'赤い印が相手を追いかけて、そこに岩が落ちる。',miss:'よけられた！ もう一回「必」を拾って試そう。',
+    goals:[{ev:'getUlt',l:'「必」を拾う',n:1},{ev:'ultHit',l:'岩を当てる',n:1}]},
+  {t:'チョキの必殺技：直線砲',me:'choki',foe:'gu',ic:'r',b:'tRng',ult:true,pc:'ダミーを狙って <b>右クリック</b> で発動！',sp:'<b>「遠」</b> をタップで発動！（引っぱると狙える）',sub:'少しためてから、画面の端まで届くビームを撃つ。',miss:'外れた！ 撃つ直前まで、ダミーに狙いを合わせておこう。',
+    goals:[{ev:'getUlt',l:'「必」を拾う',n:1},{ev:'ultHit',l:'ビームを当てる',n:1}]},
+  {t:'パーの必殺技：衝撃波',me:'pa',foe:'gu',ic:'r',b:'tRng',ult:true,pc:'ダミーに近づいて <b>右クリック</b> で発動！',sp:'ダミーに近づいて <b>「遠」</b> をタップで発動！',sub:'自分のまわり全部に当たる。赤い円の中に相手を入れよう。',miss:'届かなかった！ もっと近づいてから使おう。',
+    goals:[{ev:'getUlt',l:'「必」を拾う',n:1},{ev:'ultHit',l:'衝撃波を当てる',n:1}]},
+  {t:'必殺技をよけよう',me:'choki',foe:'gu',ic:'wasd',foeUlt:true,pc:'赤い印から <b>走って逃げよう</b>',sp:'赤い印から <b>走って逃げよう</b>',sub:'金色の輪が出ている相手は、必殺技を持っている。',miss:'当たっちゃった！ 印が出たら、止まらずに同じ向きへ走り続けよう。',
+    goals:[{ev:'ultSafe',l:'落石をよける',n:1}],get why(){return `うまい！ 直線砲は横へ、衝撃波は円の外へ逃げよう。間に合わないときも、ガードすればダメージは${pct()}割で済む。`}}
 ];
+const ITEM_TIP={get heal(){return `回復：HP +${TUNE.heal}`},spd:'速：足が速くなる',get pow(){return `攻：ダメージ ${TUNE.powMul}倍`},get bar(){return `盾：受けるダメージが最大${TUNE.barCap}`}};
+const TU_ULT={x:600,y:450};   // 練習で「必」を置く場所
 const tuto={on:false,i:0,got:[],done:false,t:0,sh:0,mk:0,miss:false,key:''};
 const TU_SHOT=2.4,TU_WARN=1.1;   // ダミーが撃つ間隔と、撃つ前の予告の長さ（秒）
 function startTuto(){initAudio();tryFull();score=[0,0];timeScale=1;hs=0;tuto.on=true;state='tuto';show(null);$('banner').style.display='none';mouse.lP=mouse.rP=false;tutoSet(0)}
 function tutoSet(i){
-  const S=TUTO[i];Object.assign(tuto,{i,got:S.goals.map(()=>0),done:false,t:0,sh:0,mk:0,miss:false});
+  const S=TUTO[i];Object.assign(tuto,{i,got:S.goals.map(()=>0),done:false,t:0,sh:0,mk:0,re:0,miss:false});
   curStage=TUTO_STAGE;resetWalls();clearWorld();
   P1=fighter(spawn(0).x,spawn(0).y,'#e8343a',S.me,false);P2=fighter(spawn(1).x,spawn(1).y,'#2f6bff',S.foe,true);
+  if(S.hp)P1.hp=S.hp;for(const it of S.items||[])spawnItem(...it);
 }
 function tutoGo(d){const i=tuto.i+d;if(i<0)return;if(i<TUTO.length)return tutoSet(i);
   state='end';sfx('win');show('ovTuto')}
 function tutoEv(ev,f){
   if(state!=='tuto'||tuto.done)return;const S=TUTO[tuto.i];
-  if(f!==P1){if(S.shoot&&ev==='rng')tuto.miss=true;return}
+  if(f!==P1){if((S.shoot&&ev==='rng')||(S.foeUlt&&ev==='ultHit')||(S.ult&&ev==='ultSafe'))tuto.miss=true;return}
   const k=S.goals.findIndex(g=>g.ev===ev);if(k<0||tuto.got[k]>=S.goals[k].n)return;
   tuto.got[k]++;tuto.miss=false;sfx('pick');
   if(S.goals.every((g,j)=>tuto.got[j]>=g.n)){tuto.done=true;tuto.t=0;sfx('item')}
@@ -1074,11 +1092,14 @@ function tutoFoe(){ // ダミーの動き：吹っ飛ばされたら元の場所
   if(S.shoot&&tuto.sh>=TU_SHOT&&!P2.act&&P2.stun<=0&&P2.rcd<=0){
     if(!tuto.done){projs=projs.filter(p=>p.owner!==P2);P2.ammo=P2.maxAmmo;i.ranged=true;tuto.sh=0}
     else if(P2.ban){i.ranged=true;tuto.sh=0}}   // 紙を切られたあとは、撃とうとしても出ないところを見せる
+  if(S.foeUlt&&!tuto.done&&!ults.length&&!P2.act){P2.ult=true;if(tuto.sh>=TU_SHOT&&P2.stun<=0&&P2.rcd<=0){i.ranged=true;tuto.sh=0}}
   return i;
 }
 function tutoStep(dt){
-  const S=TUTO[tuto.i];tuto.t+=dt;if(S.shoot&&!P2.act)tuto.sh+=dt;
-  updFighter(P1,humanInput(),P2,dt);updFighter(P2,tutoFoe(),P1,dt);separate();updProjs(dt);
+  const S=TUTO[tuto.i];tuto.t+=dt;if((S.shoot||S.foeUlt&&!ults.length)&&!P2.act)tuto.sh+=dt;
+  for(const it of items)it.life=12;   // 練習中は消えない
+  if(S.ult&&!tuto.done&&!P1.ult&&!items.length&&!ults.length&&!P1.act&&(tuto.re-=dt)<=0){spawnItem('ult',TU_ULT.x,TU_ULT.y);tuto.re=.6}
+  updFighter(P1,humanInput(),P2,dt);updFighter(P2,tutoFoe(),P1,dt);separate();updProjs(dt);updItems(dt);updUlts(dt);
   if(S.marks&&!tuto.done){const m=S.marks[tuto.mk];if(m&&dist(P1,m)<44){tuto.mk++;burst(m.x,m.y,'#ffd23f',14);tutoEv('mark',P1)}}
   if(tuto.done&&!S.why&&tuto.t>1.5)tutoGo(1);
 }
@@ -1087,6 +1108,10 @@ function drawTuto(){ // 目印：行き先の丸、攻撃する相手の矢印�
   const say=(s,x,y,c)=>{cx.font='400 20px "Dela Gothic One",sans-serif';cx.textAlign='center';cx.lineJoin='round';cx.lineWidth=5;cx.strokeStyle='#14161b';cx.strokeText(s,x,y);cx.fillStyle=c;cx.fillText(s,x,y)};
   cx.save();
   if(S.marks){const m=S.marks[tuto.mk];if(m){cx.fillStyle='#ffd23f66';cx.strokeStyle='#e0a800';cx.lineWidth=5;cx.beginPath();cx.arc(m.x,m.y,40+Math.sin(t*5)*4,0,7);cx.fill();cx.stroke();say('ここへ',m.x,m.y+7,'#fff')}}
+  else if(S.items){for(const it of items)say(ITEM_TIP[it.k],it.x,it.y+44,'#fff')}
+  else if(S.ult&&!P1.ult){for(const it of items)say('これを拾おう',it.x,it.y-34+Math.sin(t*6)*3,'#ffd23f')}
+  else if(S.foeUlt){const k=(tuto.sh-(TU_SHOT-TU_WARN))/TU_WARN;
+    if(ults.some(u=>u.ph!=='fall'))say('逃げろ！',P1.x,P1.y-52,'#ffd23f');else if(k>0&&!P2.act)say('くるよ！',P2.x,P2.y-62,'#ff8a8a')}
   else if(!S.shoot){const y=P2.y-P2.r-26+Math.sin(t*6)*5;cx.fillStyle='#ffd23f';cx.strokeStyle='#14161b';cx.lineWidth=3;cx.beginPath();cx.moveTo(P2.x-15,y-18);cx.lineTo(P2.x+15,y-18);cx.lineTo(P2.x,y);cx.closePath();cx.fill();cx.stroke()}
   else{const k=(tuto.sh-(TU_SHOT-TU_WARN))/TU_WARN;
     if(k>0&&!P2.act){cx.strokeStyle='#e8343a';cx.lineWidth=6;cx.beginPath();cx.arc(P2.x,P2.y,P2.r+14+60*(1-Math.min(1,k)),0,7);cx.stroke();say('くるよ！',P2.x,P2.y-62,'#ff8a8a')}
@@ -1096,15 +1121,16 @@ function drawTuto(){ // 目印：行き先の丸、攻撃する相手の矢印�
 const mouseSvg=b=>`<svg viewBox="0 0 40 56"><rect x="2" y="2" width="36" height="52" rx="18" fill="#2a2e37" stroke="#f2f3f5" stroke-width="3"/><path d="M${b==='r'?'20 3.5h2a14.5 14.5 0 0 1 14.5 14.5V24H20z':'20 3.5h-2A14.5 14.5 0 0 0 3.5 18V24H20z'}" fill="${b==='m'?'none':'#ffd23f'}"/><path d="M20 3v21M3 24h34" stroke="#f2f3f5" stroke-width="2.5"/><rect x="16" y="9" width="8" height="12" rx="4" fill="${b==='m'?'#ffd23f':'#14161b'}" stroke="#f2f3f5" stroke-width="2"/></svg>`;
 const wasdSvg='<svg viewBox="0 0 62 42">'+[['W',22,1],['A',1,22],['S',22,22],['D',43,22]].map(([c,x,y])=>`<rect x="${x}" y="${y}" width="18" height="18" rx="4" fill="#ffd23f"/><text x="${x+9}" y="${y+14}" text-anchor="middle" font-size="13" font-weight="800" fill="#14161b">${c}</text>`).join('')+'</svg>';
 function tutoUI(){ // 説明パネルの中身。変わったときだけ書きかえる
-  const on=state==='tuto',key=on?[tuto.i,tuto.got,tuto.done,tuto.miss,touchMode].join():'';if(key===tuto.key)return;tuto.key=key;
+  const on=state==='tuto',key=on?[tuto.i,tuto.got,tuto.done,tuto.miss,touchMode,P1.ult,items.length].join():'';if(key===tuto.key)return;tuto.key=key;
   $('tuto').hidden=!on;const S=on?TUTO[tuto.i]:null;
-  for(const id of ['tMel','tRng','tGrd'])$(id).classList.toggle('hintb',on&&!tuto.done&&S.b===id);
+  const noUlt=on&&S.ult&&!P1.ult&&items.length>0;   // まだ「必」を拾っていない
+  for(const id of ['tMel','tRng','tGrd'])$(id).classList.toggle('hintb',on&&!tuto.done&&(!S.ult||P1.ult)&&S.b===id);
   if(!on)return;
   $('tpBox').classList.toggle('ok',tuto.done);
-  $('tpIc').hidden=touchMode;$('tpIc').innerHTML=touchMode?'':S.ic==='wasd'?wasdSvg:mouseSvg(S.ic);
+  $('tpIc').hidden=touchMode;$('tpIc').innerHTML=touchMode?'':S.ic==='wasd'||noUlt?wasdSvg:mouseSvg(S.ic);
   $('tpH').innerHTML=`<small>${tuto.i+1} / ${TUTO.length}</small>${tuto.done?'できた！':S.t}`;
-  $('tpT').innerHTML=tuto.done?(S.why||S.t):touchMode?S.sp:S.pc;
-  $('tpS').textContent=tuto.done?'':tuto.miss?'当たっちゃった！ 「くるよ！」が出たら、もう押しておこう。':S.sub||'';
+  $('tpT').innerHTML=tuto.done?(S.why||S.t):noUlt?'光っている <b>「必」</b> を拾おう。必殺技が1回だけ使える':touchMode?S.sp:S.pc;
+  $('tpS').textContent=tuto.done?'':tuto.miss?S.miss||'当たっちゃった！ 「くるよ！」が出たら、もう押しておこう。':S.sub||'';
   $('tpG').innerHTML=S.goals.map((g,j)=>{const d=tuto.got[j]>=g.n;return `<span class="${d?'d':''}">${d?'✓':'○'} ${g.l}${g.n>1?` ${tuto.got[j]}/${g.n}`:''}</span>`}).join('');
   $('tpNext').hidden=!(tuto.done&&S.why);$('tpNext').textContent=touchMode?'つぎへ':'つぎへ（Enter）';
   $('tpSkip').hidden=tuto.done;$('tpBack').hidden=tuto.i===0;
@@ -1580,7 +1606,7 @@ function reveal(h1,h2){
   const r=BEATS[me]===foe?'有利':BEATS[foe]===me?'不利':'あいこ';
   banner('じゃん けん…','#fff');sfx('jan');setTimeout(()=>sfx('ken'),330);setTimeout(()=>sfx('pon'),700);
   setTimeout(()=>{if(online())banner(`ぽん！　あなた：${HANDS[me].name}　相手：${HANDS[foe].name}`,'#ffd23f')},700);
-  setTimeout(()=>{if(online())banner(r==='不利'?'不利な手…近づいて殴れ！':r==='有利'?'有利な手！':'あいこ！','#fff')},1700);
+  setTimeout(()=>{if(online())banner(r==='不利'?'不利な手…隙を撃て！':r==='有利'?'有利な手！':'あいこ！','#fff')},1700);
   setTimeout(()=>{if(state!=='reveal'||!online())return;banner('ファイト！','#ffd23f',700);sfx('fight');state=isGuest()?'net':'fight'},2600);
 }
 function koBanner(w){const mine=w===myIdx();banner(mine?'あなたの勝ち！':'相手の勝ち',w===0?'#e8343a':'#2f6bff')}
