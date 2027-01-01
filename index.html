@@ -54,7 +54,7 @@ button.dif[aria-pressed=true]{background:var(--ink);color:#14161b}
 .card svg{width:64%;height:auto}
 .card strong{font:400 clamp(18px,2.4vw,26px) "Dela Gothic One"}
 .card small{color:var(--mute);font-size:13px;line-height:1.35}
-#banner{position:absolute;left:0;right:0;top:38%;text-align:center;font:400 clamp(34px,7vw,92px)/1 "Dela Gothic One";pointer-events:none;text-shadow:0 4px 0 #0006;display:none}
+#banner{position:absolute;left:0;right:0;top:38%;text-align:center;font:400 min(7.5cqw,92px)/1 "Dela Gothic One";pointer-events:none;text-shadow:0 4px 0 #0006;display:none}
 .help{max-width:1320px;margin:18px auto 40px;padding:0 max(3vw,12px);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
 .help section{background:#1c1f26;border-radius:12px;padding:14px 18px}
 .help h3{margin:0 0 6px;font:400 18px "Dela Gothic One"}
@@ -161,6 +161,7 @@ body.app .fullB{display:none}
   .ov button{min-height:36px;padding:4px 16px;font-size:14px}
   .card small{display:none}.card{padding:6px 6px 8px}.card svg{width:46%}.cards{margin:6px 0}
 }
+#screen{container-type:inline-size}
 </style>
 </head>
 <body>
@@ -1605,7 +1606,7 @@ function reveal(h1,h2){
   const me=myIdx()?h2:h1,foe=myIdx()?h1:h2;
   const r=BEATS[me]===foe?'有利':BEATS[foe]===me?'不利':'あいこ';
   banner('じゃん けん…','#fff');sfx('jan');setTimeout(()=>sfx('ken'),330);setTimeout(()=>sfx('pon'),700);
-  setTimeout(()=>{if(online())banner(`ぽん！　あなた：${HANDS[me].name}　相手：${HANDS[foe].name}`,'#ffd23f')},700);
+  setTimeout(()=>{if(online())banner(`ぽん！　${HANDS[me].name} 対 ${HANDS[foe].name}`,'#ffd23f')},700);
   setTimeout(()=>{if(online())banner(r==='不利'?'不利な手…隙を撃て！':r==='有利'?'有利な手！':'あいこ！','#fff')},1700);
   setTimeout(()=>{if(state!=='reveal'||!online())return;banner('ファイト！','#ffd23f',700);sfx('fight');state=isGuest()?'net':'fight'},2600);
 }
